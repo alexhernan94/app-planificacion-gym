@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fuerza 8S" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Bloque Fuerza — 8 Semanas (Opción B)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .safe-top {
+      padding-top: calc(0.75rem + var(--safe-top));
+    }
+    .safe-bottom {
+      padding-bottom: calc(0.5rem + var(--safe-bottom));
+    }
+    .main-pad-bottom {
+      padding-bottom: calc(7.5rem + var(--safe-bottom));
+    }
+    /* Evitar zoom automático en iOS Safari */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    /* Ocultar scrollbar en selectores horizontales */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#090d16] text-slate-100 antialiased selection:bg-sky-500/30">
+
+  <!-- Barra superior fija -->
+  <header class="sticky top-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-800/90 safe-top px-4 pb-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-extrabold tracking-tight text-white truncate">Bloque Fuerza 8S</h1>
+          <span id="headerSyncBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Local
+          </span>
+        </div>
+        <p id="headerSubtitle" class="text-xs text-slate-400 truncate mt-0.5">Opción B · Doble progresión controlada</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="quickTimerBtn" type="button" aria-label="Abrir temporizador" class="h-11 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition flex items-center gap-1.5 text-xs font-semibold text-sky-300 border border-slate-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
+          <span id="quickTimerLabel">Timer</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido principal -->
+  <main id="appMain" class="max-w-xl mx-auto px-3.5 pt-3 main-pad-bottom"></main>
+
+  <!-- Barra flotante del cronómetro de descanso -->
+  <div id="timerBar" class="hidden fixed left-3 right-3 z-40 max-w-xl mx-auto bg-slate-900/95 backdrop-blur-md border border-sky-500/40 rounded-2xl shadow-2xl shadow-black/60 p-3 transition-all" style="bottom: calc(4.85rem + var(--safe-bottom));">
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-[11px] uppercase tracking-wider font-semibold text-sky-400" id="timerTitle">Descanso</div>
+        <div id="timerDisplay" class="text-2xl font-extrabold tabular-nums text-white leading-tight">02:00</div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="adjustTimer(-15)" class="h-11 px-2.5 rounded-xl bg-slate-800 active:scale-95 text-xs font-bold text-slate-200 border border-slate-700">-15s</button>
+        <button type="button" onclick="adjustTimer(15)" class="h-11 px-2.5 rounded-xl bg-slate-800 active:scale-95 text-xs font-bold text-slate-200 border border-slate-700">+15s</button>
+        <button type="button" id="timerPauseBtn" onclick="toggleTimerPause()" class="h-11 px-3 rounded-xl bg-sky-500 active:scale-95 text-xs font-bold text-slate-950">Pausar</button>
+        <button type="button" onclick="closeTimer()" aria-label="Cerrar temporizador" class="h-11 w-11 rounded-xl bg-slate-800 active:scale-95 flex items-center justify-center text-slate-400 hover:text-white border border-slate-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="mt-2 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+      <div id="timerProgress" class="h-full bg-sky-400 transition-all duration-200" style="width: 100%;"></div>
+    </div>
+  </div>
+
+  <!-- Navegación inferior fija (4 pestañas) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
+    <div class="max-w-xl mx-auto grid grid-cols-4 px-2 pt-1.5">
+      <button type="button" data-tab="entreno" onclick="switchTab('entreno')" class="nav-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-sky-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h2m14 0h2M5 7v6m14-6v6M7 10h10M9 6v8m6-8v8"/></svg>
+        <span class="text-[11px] font-semibold">Entreno</span>
+      </button>
+      <button type="button" data-tab="progreso" onclick="switchTab('progreso')" class="nav-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg>
+        <span class="text-[11px] font-semibold">Progreso</span>
+      </button>
+      <button type="button" data-tab="discos" onclick="switchTab('discos')" class="nav-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="text-[11px] font-semibold">Discos</span>
+      </button>
+      <button type="button" data-tab="sync" onclick="switchTab('sync')" class="nav-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span class="text-[11px] font-semibold">Sync</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast de notificaciones (sin alert()) -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[90%] px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-sm font-medium text-white shadow-xl text-center"></div>
+
+  <!-- Modal de confirmación personalizado (sin confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <h3 id="confirmTitle" class="text-base font-bold text-white">Confirmar acción</h3>
+      <p id="confirmMsg" class="text-sm text-slate-300 mt-2"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" id="confirmCancel" class="h-11 px-4 rounded-xl bg-slate-800 text-sm font-semibold text-slate-300">Cancelar</button>
+        <button type="button" id="confirmOk" class="h-11 px-4 rounded-xl bg-rose-600 text-sm font-semibold text-white">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input oculto para importar JSON -->
+  <input type="file" id="importFileInput" accept="application/json,.json" class="hidden" />
+
+  <script>
+    // =========================================================================
+    // 1. DEFINICIÓN EXACTA DE PLANTILLA (COINCIDE 1 A 1 CON GOOGLE SHEETS)
+    // =========================================================================
+    const WEEKS = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8_Descarga"];
+    const DAYS = ["PIERNA", "TORSO", "MET", "PULL FB", "PUSH"];
+
+    const DAY_NOTES = {
+      "PIERNA": "Calentamiento 8-10 min movilidad cadera/tobillo. Aprox Low Bar Squat: Barra×8, 60×5, 85×3, 105×2, 117,5–120×1. Control lumbar (nota 'Dolor lumbar' en app desde 12/10/2026). Leg Press anotado en kg por lado (discos por lado).",
+      "TORSO": "Llegar fresco a Bench Press. Pausa limpia de 1\" en pecho. Brazos al final en superserie (2 vueltas fijas = 5 min; 3.ª opc.).",
+      "MET": "2–3 vueltas por circuito, 2–2'30\" descanso entre vueltas. Priorizar potencia sin lastrar lumbar.",
+      "PULL FB": "Bisagra principal: Romanian Deadlift. Barra Low Block Row anotado en kg por lado (discos por lado). Curl bíceps al final: 2 series fijas rápidas (3.ª opc.).",
+      "PUSH": "Multipower Bench Press anotado en kg por lado (discos por lado). Dumbbell Seated Military: 2–3 series según formato habitual."
+    };
+
+    const BASICS_TOPSET = [
+      { key: "Low Bar Squat — Top set", label: "Low Bar Squat", day: "PIERNA" },
+      { key: "Bench Press — Top set", label: "Bench Press", day: "TORSO" },
+      { key: "Pull Down — Top set", label: "Pull Down", day: "TORSO" },
+      { key: "Romanian Deadlift — Top set", label: "Romanian Deadlift", day: "PULL FB" },
+      { key: "Multipower Bench Press (kg/lado) — Top set", label: "Multipower Bench Press (kg/lado)", day: "PUSH" },
+      { key: "Dumbbell Seated Military — Top set", label: "Dumbbell Seated Military", day: "PUSH" }
+    ];
+
+    const BASIC_NAMES_SET = new Set(BASICS_TOPSET.map(b => b.label));
+
+    // Plantilla estándar para S1–S7
+    const TEMPLATE_NORMAL = {
+      "PIERNA": [
+        { exercise: "Abduction Machine — Serie 1", targetReps: "12–15 reps", rpeGuide: "RPE 4–6 (RIR 4–6), 60\"", restSec: 60, opc: false },
+        { exercise: "Abduction Machine — Serie 2", targetReps: "12–15 reps", rpeGuide: "RPE 4–6 (RIR 4–6), 60\"", restSec: 60, opc: false },
+        { exercise: "Low Bar Squat — Top set", targetReps: "3–5 reps", rpeGuide: "RPE 7,5–8,5 (RIR 1,5–2,5), 3–4'", restSec: 210, opc: false },
+        { exercise: "Low Bar Squat — Back-off 1", targetReps: "5–7 reps", rpeGuide: "RPE 7–8 (RIR 2–3), 3'", restSec: 180, opc: false },
+        { exercise: "Low Bar Squat — Back-off 2", targetReps: "5–7 reps", rpeGuide: "RPE 7–8 (RIR 2–3), 3'", restSec: 180, opc: false },
+        { exercise: "Leg Press (kg/lado) — Serie 1", targetReps: "6–9 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 2'30\"–3'", restSec: 150, opc: false },
+        { exercise: "Leg Press (kg/lado) — Serie 2", targetReps: "6–9 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 2'30\"–3'", restSec: 150, opc: false },
+        { exercise: "Leg Press (kg/lado) — Serie 3 (opc.)", targetReps: "6–9 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 2'30\"–3'", restSec: 150, opc: true },
+        { exercise: "Leg Curls — Top set", targetReps: "6–9 reps", rpeGuide: "RPE 8,5–9,5 (RIR 0,5–1,5), 2–2'30\"", restSec: 135, opc: false },
+        { exercise: "Leg Curls — Back-off 1", targetReps: "9–12 reps", rpeGuide: "RPE 8,5–9,5 (RIR 0,5–1,5), 2'", restSec: 120, opc: false },
+        { exercise: "Leg Curls — Back-off 2", targetReps: "9–12 reps", rpeGuide: "RPE 8,5–9,5 (RIR 0,5–1,5), 2'", restSec: 120, opc: false },
+        { exercise: "Leg Extensions — Serie 1", targetReps: "10–14 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"–2' (pausa 1\")", restSec: 90, opc: false },
+        { exercise: "Leg Extensions — Serie 2", targetReps: "10–14 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"–2'", restSec: 90, opc: false },
+        { exercise: "Leg Extensions — Serie 3", targetReps: "10–14 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"–2'", restSec: 90, opc: false },
+        { exercise: "Gemelo prensa/pie (opc.) — Serie 1", targetReps: "8–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\" (pausa 1–2\")", restSec: 90, opc: true },
+        { exercise: "Gemelo prensa/pie (opc.) — Serie 2", targetReps: "8–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"", restSec: 90, opc: true },
+        { exercise: "Gemelo prensa/pie (opc.) — Serie 3", targetReps: "8–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"", restSec: 90, opc: true },
+        { exercise: "Core anti-extensión (opc.) — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 60–90\"", restSec: 75, opc: true },
+        { exercise: "Core anti-extensión (opc.) — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 60–90\"", restSec: 75, opc: true }
+      ],
+      "TORSO": [
+        { exercise: "Bench Press — Top set", targetReps: "3–5 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 3–4'", restSec: 210, opc: false },
+        { exercise: "Bench Press — Back-off 1", targetReps: "5–7 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 3'", restSec: 180, opc: false },
+        { exercise: "Bench Press — Back-off 2", targetReps: "5–7 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 3'", restSec: 180, opc: false },
+        { exercise: "Pull Down — Top set", targetReps: "4–6 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 2'30\"–3'", restSec: 150, opc: false },
+        { exercise: "Pull Down — Back-off 1", targetReps: "6–8 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 2'30\"", restSec: 150, opc: false },
+        { exercise: "Pull Down — Back-off 2", targetReps: "6–8 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 2'30\"", restSec: 150, opc: false },
+        { exercise: "Machine Row — Serie 1", targetReps: "8–11 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 2–2'30\"", restSec: 120, opc: false },
+        { exercise: "Machine Row — Serie 2", targetReps: "8–11 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 2'", restSec: 120, opc: false },
+        { exercise: "Machine Row — Serie 3", targetReps: "8–11 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 2'", restSec: 120, opc: false },
+        { exercise: "Dumbbell Incline Bench — Top set", targetReps: "5–8 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 2–2'30\"", restSec: 135, opc: false },
+        { exercise: "Dumbbell Incline Bench — Back-off 1", targetReps: "8–10 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 2'", restSec: 120, opc: false },
+        { exercise: "Dumbbell Incline Bench — Back-off 2", targetReps: "8–10 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 2'", restSec: 120, opc: false },
+        { exercise: "Dumbbell Lateral Raise — Serie 1", targetReps: "12–15 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Dumbbell Lateral Raise — Serie 2", targetReps: "12–15 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Dumbbell Lateral Raise — Serie 3", targetReps: "12–15 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Dumbbell Lateral Raise — Serie 4", targetReps: "12–15 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "SS Brazos: Curl bíceps — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 30\" → tríceps", restSec: 30, opc: false },
+        { exercise: "SS Brazos: Tríceps polea — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\" tras vuelta", restSec: 75, opc: false },
+        { exercise: "SS Brazos: Curl bíceps — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 30\" → tríceps", restSec: 30, opc: false },
+        { exercise: "SS Brazos: Tríceps polea — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\" tras vuelta", restSec: 75, opc: false },
+        { exercise: "SS Brazos: Curl bíceps — Serie 3 (opc.)", targetReps: "10–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 30\" → tríceps", restSec: 30, opc: true },
+        { exercise: "SS Brazos: Tríceps polea — Serie 3 (opc.)", targetReps: "10–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\" tras vuelta", restSec: 75, opc: true }
+      ],
+      "MET": [
+        { exercise: "Circuito 1 — Push Up", targetReps: "2–3 vueltas", rpeGuide: "RPE 8–9 (RIR 1–2)", restSec: 120, opc: false },
+        { exercise: "Circuito 1 — Pull Up", targetReps: "2–3 vueltas", rpeGuide: "RPE 8–9 (RIR 1–2)", restSec: 120, opc: false },
+        { exercise: "Circuito 1 — Goblet Squat", targetReps: "12–15 reps", rpeGuide: "RPE 7–8 (RIR 2–3)", restSec: 120, opc: false },
+        { exercise: "Circuito 2 — Thruster", targetReps: "10–12 reps", rpeGuide: "RPE 7–8 (RIR 2–3)", restSec: 120, opc: false },
+        { exercise: "Circuito 2 — Swing", targetReps: "12–15 reps", rpeGuide: "Moderar/controlar si molesta lumbar", restSec: 120, opc: false },
+        { exercise: "Circuito 2 — Vs", targetReps: "15–20 reps", rpeGuide: "Control", restSec: 120, opc: false },
+        { exercise: "Circuito 3 — Air bike", targetReps: "30\" (20–25\" pico)", rpeGuide: "Máx esfuerzo", restSec: 30, opc: false },
+        { exercise: "Circuito 3 — Skierg", targetReps: "30\" (20–25\" pico)", rpeGuide: "Máx esfuerzo", restSec: 30, opc: false },
+        { exercise: "Circuito 3 — Remo ergómetro", targetReps: "30\" (20–25\" pico)", rpeGuide: "Máx esfuerzo", restSec: 120, opc: false }
+      ],
+      "PULL FB": [
+        { exercise: "Romanian Deadlift — Top set", targetReps: "5–7 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 3–4'", restSec: 210, opc: false },
+        { exercise: "Romanian Deadlift — Back-off 1", targetReps: "7–9 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 3'", restSec: 180, opc: false },
+        { exercise: "Romanian Deadlift — Back-off 2", targetReps: "7–9 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 3'", restSec: 180, opc: false },
+        { exercise: "Leg Curls — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 2'", restSec: 120, opc: false },
+        { exercise: "Leg Curls — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 2'", restSec: 120, opc: false },
+        { exercise: "Leg Curls — Serie 3", targetReps: "10–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 2'", restSec: 120, opc: false },
+        { exercise: "Barra Low Block Row (kg/lado) — Top set", targetReps: "5–8 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 2–2'30\"", restSec: 135, opc: false },
+        { exercise: "Barra Low Block Row (kg/lado) — Back-off 1", targetReps: "8–10 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 2'", restSec: 120, opc: false },
+        { exercise: "Barra Low Block Row (kg/lado) — Back-off 2", targetReps: "8–10 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 2'", restSec: 120, opc: false },
+        { exercise: "Cable Close Grip Pull Up — Top set", targetReps: "6–8 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 2'", restSec: 120, opc: false },
+        { exercise: "Cable Close Grip Pull Up — Back-off 1", targetReps: "9–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 2'", restSec: 120, opc: false },
+        { exercise: "Cable Close Grip Pull Up — Back-off 2", targetReps: "9–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 2'", restSec: 120, opc: false },
+        { exercise: "Seal Row — Serie 1", targetReps: "6–9 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 90\"–2'", restSec: 105, opc: false },
+        { exercise: "Seal Row — Serie 2", targetReps: "6–9 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 90\"–2'", restSec: 105, opc: false },
+        { exercise: "Seal Row — Serie 3", targetReps: "6–9 reps", rpeGuide: "RPE 8,5–9 (RIR 1–1,5), 90\"–2'", restSec: 105, opc: false },
+        { exercise: "Curl bíceps — Serie 1", targetReps: "8–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Curl bíceps — Serie 2", targetReps: "8–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Curl bíceps — Serie 3 (opc.)", targetReps: "8–12 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: true }
+      ],
+      "PUSH": [
+        { exercise: "Multipower Bench Press (kg/lado) — Top set", targetReps: "3–5 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 3–4'", restSec: 210, opc: false },
+        { exercise: "Multipower Bench Press (kg/lado) — Back-off 1", targetReps: "5–7 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 3'", restSec: 180, opc: false },
+        { exercise: "Multipower Bench Press (kg/lado) — Back-off 2", targetReps: "5–7 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 3'", restSec: 180, opc: false },
+        { exercise: "Dumbbell Seated Military — Top set", targetReps: "4–6 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 2'30\"–3'", restSec: 150, opc: false },
+        { exercise: "Dumbbell Seated Military — Back-off 1", targetReps: "6–8 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 2'30\"", restSec: 150, opc: false },
+        { exercise: "Dumbbell Seated Military — Back-off 2 (opc.)", targetReps: "6–8 reps", rpeGuide: "RPE 8–9 (RIR 1–2), 2'30\"", restSec: 150, opc: true },
+        { exercise: "Front Raise — Serie 1", targetReps: "10–13 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Front Raise — Serie 2", targetReps: "10–13 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Front Raise — Serie 3", targetReps: "10–13 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Machine Lateral Raise (o polea) — Serie 1", targetReps: "10–13 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Machine Lateral Raise (o polea) — Serie 2", targetReps: "10–13 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "Machine Lateral Raise (o polea) — Serie 3", targetReps: "10–13 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 60–90\"", restSec: 75, opc: false },
+        { exercise: "PecDec — Top set", targetReps: "7–10 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"", restSec: 90, opc: false },
+        { exercise: "PecDec — Back-off 1", targetReps: "10–13 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"", restSec: 90, opc: false },
+        { exercise: "PecDec — Back-off 2", targetReps: "10–13 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"", restSec: 90, opc: false },
+        { exercise: "PecDec — Back-off 3", targetReps: "10–13 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"", restSec: 90, opc: false },
+        { exercise: "Cable Tricep Extensions — Top set", targetReps: "6–8 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"–2'", restSec: 90, opc: false },
+        { exercise: "Cable Tricep Extensions — Back-off 1", targetReps: "8–11 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"", restSec: 90, opc: false },
+        { exercise: "Cable Tricep Extensions — Back-off 2", targetReps: "8–11 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"", restSec: 90, opc: false },
+        { exercise: "Cable Tricep Extensions — Back-off 3 (opc.)", targetReps: "8–11 reps", rpeGuide: "RPE 9–10 (RIR 0–1), 90\"", restSec: 90, opc: true }
+      ]
+    };
+
+    // Plantilla S8_Descarga (1–2 series, RPE 6–7)
+    const TEMPLATE_DELOAD = {
+      "PIERNA": [
+        { exercise: "Abduction Machine — Serie 1", targetReps: "12–15 reps", rpeGuide: "RPE 5–6 (RIR 4–5), 60\"", restSec: 60, opc: false },
+        { exercise: "Low Bar Squat — Top set", targetReps: "4–5 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'30\"", restSec: 150, opc: false, defKg: 110 },
+        { exercise: "Low Bar Squat — Serie 2", targetReps: "4–5 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'30\"", restSec: 150, opc: false, defKg: 110 },
+        { exercise: "Leg Press (kg/lado) — Serie 1", targetReps: "6–8 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'", restSec: 120, opc: false, defKg: 75 },
+        { exercise: "Leg Press (kg/lado) — Serie 2", targetReps: "6–8 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'", restSec: 120, opc: false, defKg: 75 },
+        { exercise: "Leg Curls — Serie 1", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Leg Curls — Serie 2", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Leg Extensions — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Leg Extensions — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Gemelo prensa/pie (opc.) — Serie 1", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: true },
+        { exercise: "Gemelo prensa/pie (opc.) — Serie 2", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: true },
+        { exercise: "Core anti-extensión (opc.) — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: true }
+      ],
+      "TORSO": [
+        { exercise: "Bench Press — Top set", targetReps: "4–5 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'30\"", restSec: 150, opc: false, defKg: 95 },
+        { exercise: "Bench Press — Serie 2", targetReps: "4–5 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'30\"", restSec: 150, opc: false, defKg: 95 },
+        { exercise: "Pull Down — Top set", targetReps: "5–6 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'", restSec: 120, opc: false },
+        { exercise: "Pull Down — Serie 2", targetReps: "5–6 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'", restSec: 120, opc: false },
+        { exercise: "Machine Row — Serie 1", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Machine Row — Serie 2", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Dumbbell Incline Bench — Serie 1", targetReps: "6–8 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Dumbbell Incline Bench — Serie 2", targetReps: "6–8 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Dumbbell Lateral Raise — Serie 1", targetReps: "12–15 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "Dumbbell Lateral Raise — Serie 2", targetReps: "12–15 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "SS Brazos: Curl bíceps — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 6–7, 30\" → tríceps", restSec: 30, opc: false },
+        { exercise: "SS Brazos: Tríceps polea — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 6–7, 60\" tras vuelta", restSec: 60, opc: false },
+        { exercise: "SS Brazos: Curl bíceps — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 6–7, 30\" → tríceps", restSec: 30, opc: false },
+        { exercise: "SS Brazos: Tríceps polea — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 6–7, 60\" tras vuelta", restSec: 60, opc: false }
+      ],
+      "MET": [
+        { exercise: "Circuito 1 — Push Up", targetReps: "1–2 vueltas suaves", rpeGuide: "RPE 6 (RIR 4)", restSec: 90, opc: false },
+        { exercise: "Circuito 1 — Pull Up", targetReps: "1–2 vueltas suaves", rpeGuide: "RPE 6 (RIR 4)", restSec: 90, opc: false },
+        { exercise: "Circuito 1 — Goblet Squat", targetReps: "10–12 reps", rpeGuide: "RPE 6 (RIR 4)", restSec: 90, opc: false },
+        { exercise: "Circuito 2 — Thruster", targetReps: "8–10 reps", rpeGuide: "RPE 6 (RIR 4)", restSec: 90, opc: false },
+        { exercise: "Circuito 2 — Swing", targetReps: "10–12 reps", rpeGuide: "Suave / control lumbar", restSec: 90, opc: false },
+        { exercise: "Circuito 2 — Vs", targetReps: "12–15 reps", rpeGuide: "Control", restSec: 90, opc: false },
+        { exercise: "Circuito 3 — Air bike", targetReps: "20\" suave", rpeGuide: "Ritmo moderado", restSec: 30, opc: false },
+        { exercise: "Circuito 3 — Skierg", targetReps: "20\" suave", rpeGuide: "Ritmo moderado", restSec: 30, opc: false },
+        { exercise: "Circuito 3 — Remo ergómetro", targetReps: "20\" suave", rpeGuide: "Ritmo moderado", restSec: 90, opc: false }
+      ],
+      "PULL FB": [
+        { exercise: "Romanian Deadlift — Top set", targetReps: "5–6 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'30\"", restSec: 150, opc: false, defKg: 105 },
+        { exercise: "Romanian Deadlift — Serie 2", targetReps: "5–6 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'30\"", restSec: 150, opc: false, defKg: 105 },
+        { exercise: "Leg Curls — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Leg Curls — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Barra Low Block Row (kg/lado) — Serie 1", targetReps: "6–8 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'", restSec: 120, opc: false, defKg: 30 },
+        { exercise: "Barra Low Block Row (kg/lado) — Serie 2", targetReps: "6–8 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'", restSec: 120, opc: false, defKg: 30 },
+        { exercise: "Cable Close Grip Pull Up — Serie 1", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Cable Close Grip Pull Up — Serie 2", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Seal Row — Serie 1", targetReps: "6–8 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Seal Row — Serie 2", targetReps: "6–8 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 90\"", restSec: 90, opc: false },
+        { exercise: "Curl bíceps — Serie 1", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "Curl bíceps — Serie 2", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false }
+      ],
+      "PUSH": [
+        { exercise: "Multipower Bench Press (kg/lado) — Top set", targetReps: "4–5 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'30\"", restSec: 150, opc: false, defKg: 37.5 },
+        { exercise: "Multipower Bench Press (kg/lado) — Serie 2", targetReps: "4–5 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'30\"", restSec: 150, opc: false, defKg: 37.5 },
+        { exercise: "Dumbbell Seated Military — Top set", targetReps: "5–6 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'", restSec: 120, opc: false },
+        { exercise: "Dumbbell Seated Military — Serie 2", targetReps: "5–6 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 2'", restSec: 120, opc: false },
+        { exercise: "Front Raise — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "Front Raise — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "Machine Lateral Raise (o polea) — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "Machine Lateral Raise (o polea) — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "PecDec — Serie 1", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "PecDec — Serie 2", targetReps: "10–12 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "Cable Tricep Extensions — Serie 1", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false },
+        { exercise: "Cable Tricep Extensions — Serie 2", targetReps: "8–10 reps", rpeGuide: "RPE 6–7 (RIR 3–4), 60\"", restSec: 60, opc: false }
+      ]
+    };
+
+    // Valores precargados de S1
+    const S1_PRESETS = {
+      "PIERNA": {
+        "Abduction Machine — Serie 1": { kg: "57", reps: "12", rpe: "4", done: true },
+        "Abduction Machine — Serie 2": { kg: "57", reps: "12", rpe: "4", done: true },
+        "Low Bar Squat — Top set": { kg: "130", reps: "3", rpe: "6", done: true },
+        "Low Bar Squat — Back-off 1": { kg: "115", reps: "5", rpe: "7", done: true },
+        "Low Bar Squat — Back-off 2": { kg: "115", reps: "5", rpe: "7.5", done: true },
+        "Leg Press (kg/lado) — Serie 1": { kg: "90", reps: "8", rpe: "6", done: true },
+        "Leg Press (kg/lado) — Serie 2": { kg: "90", reps: "8", rpe: "6", done: true },
+        "Leg Curls — Top set": { kg: "70", reps: "6", rpe: "6", done: true },
+        "Leg Curls — Back-off 1": { kg: "63", reps: "9", rpe: "6", done: true },
+        "Leg Curls — Back-off 2": { kg: "63", reps: "9", rpe: "6", done: true },
+        "Leg Extensions — Serie 1": { kg: "63" },
+        "Leg Extensions — Serie 2": { kg: "63" },
+        "Leg Extensions — Serie 3": { kg: "63" }
+      },
+      "TORSO": {
+        "Bench Press — Top set": { kg: "112.5" },
+        "Bench Press — Back-off 1": { kg: "100" },
+        "Bench Press — Back-off 2": { kg: "100" },
+        "Pull Down — Top set": { kg: "90" },
+        "Pull Down — Back-off 1": { kg: "70" },
+        "Pull Down — Back-off 2": { kg: "70" },
+        "Machine Row — Serie 1": { kg: "60" },
+        "Machine Row — Serie 2": { kg: "60" },
+        "Machine Row — Serie 3": { kg: "60" },
+        "Dumbbell Incline Bench — Top set": { kg: "40" },
+        "Dumbbell Incline Bench — Back-off 1": { kg: "38" },
+        "Dumbbell Incline Bench — Back-off 2": { kg: "38" },
+        "Dumbbell Lateral Raise — Serie 1": { kg: "18" },
+        "Dumbbell Lateral Raise — Serie 2": { kg: "18" },
+        "Dumbbell Lateral Raise — Serie 3": { kg: "18" },
+        "Dumbbell Lateral Raise — Serie 4": { kg: "18" }
+      },
+      "MET": {
+        "Circuito 1 — Goblet Squat": { kg: "26" },
+        "Circuito 2 — Thruster": { kg: "12.5" },
+        "Circuito 2 — Swing": { kg: "30" }
+      },
+      "PULL FB": {
+        "Romanian Deadlift — Top set": { kg: "125" },
+        "Romanian Deadlift — Back-off 1": { kg: "95" },
+        "Romanian Deadlift — Back-off 2": { kg: "95" },
+        "Leg Curls — Serie 1": { kg: "68" },
+        "Leg Curls — Serie 2": { kg: "68" },
+        "Leg Curls — Serie 3": { kg: "68" },
+        "Barra Low Block Row (kg/lado) — Top set": { kg: "35" },
+        "Barra Low Block Row (kg/lado) — Back-off 1": { kg: "30" },
+        "Barra Low Block Row (kg/lado) — Back-off 2": { kg: "30" },
+        "Cable Close Grip Pull Up — Top set": { kg: "86" },
+        "Cable Close Grip Pull Up — Back-off 1": { kg: "66" },
+        "Cable Close Grip Pull Up — Back-off 2": { kg: "66" },
+        "Seal Row — Serie 1": { kg: "38" },
+        "Seal Row — Serie 2": { kg: "38" },
+        "Seal Row — Serie 3": { kg: "38" }
+      },
+      "PUSH": {
+        "Multipower Bench Press (kg/lado) — Top set": { kg: "45" },
+        "Multipower Bench Press (kg/lado) — Back-off 1": { kg: "35" },
+        "Multipower Bench Press (kg/lado) — Back-off 2": { kg: "35" },
+        "Dumbbell Seated Military — Top set": { kg: "36" },
+        "Dumbbell Seated Military — Back-off 1": { kg: "36" },
+        "Front Raise — Serie 1": { kg: "10" },
+        "Front Raise — Serie 2": { kg: "10" },
+        "Front Raise — Serie 3": { kg: "10" },
+        "Machine Lateral Raise (o polea) — Serie 1": { kg: "10" },
+        "Machine Lateral Raise (o polea) — Serie 2": { kg: "10" },
+        "Machine Lateral Raise (o polea) — Serie 3": { kg: "10" },
+        "PecDec — Top set": { kg: "73" },
+        "PecDec — Back-off 1": { kg: "60" },
+        "PecDec — Back-off 2": { kg: "60" },
+        "PecDec — Back-off 3": { kg: "60" },
+        "Cable Tricep Extensions — Top set": { kg: "77" },
+        "Cable Tricep Extensions — Back-off 1": { kg: "64" },
+        "Cable Tricep Extensions — Back-off 2": { kg: "64" },
+        "Cable Tricep Extensions — Back-off 3 (opc.)": { kg: "64" }
+      }
+    };
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL Y PERSISTENCIA LOCAL
+    // =========================================================================
+    const STORAGE_KEY = "bloque_fuerza_8s_v1";
+
+    function buildDefaultData() {
+      const weeksData = {};
+      WEEKS.forEach(w => {
+        weeksData[w] = {};
+        const tpl = w === "S8_Descarga" ? TEMPLATE_DELOAD : TEMPLATE_NORMAL;
+        DAYS.forEach(d => {
+          weeksData[w][d] = tpl[d].map(item => {
+            const preset = (w === "S1" && S1_PRESETS[d] && S1_PRESETS[d][item.exercise]) ? S1_PRESETS[d][item.exercise] : {};
+            return {
+              exercise: item.exercise,
+              kg: preset.kg !== undefined ? String(preset.kg) : (item.defKg !== undefined ? String(item.defKg) : ""),
+              reps: preset.reps !== undefined ? String(preset.reps) : "",
+              rpe: preset.rpe !== undefined ? String(preset.rpe) : "",
+              done: Boolean(preset.done)
+            };
+          });
+        });
+      });
+      return {
+        weeks: weeksData,
+        settings: {
+          hideOptional: false,
+          autoTimer: true,
+          syncUrl: "",
+          syncToken: "",
+          autoSync: false,
+          lastSync: null
+        },
+        pendingSheets: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildDefaultData();
+        const parsed = JSON.parse(raw);
+        if (!parsed.weeks || !parsed.settings) return buildDefaultData();
+        return parsed;
+      } catch (e) {
+        return buildDefaultData();
+      }
+    }
+
+    let appState = loadState();
+    let ui = {
+      tab: "entreno",
+      week: "S1",
+      day: "PIERNA",
+      progressBasic: BASICS_TOPSET[0].key,
+      plateMode: "bar", // "bar" | "side"
+      plateWeight: "130",
+      rmKg: "130",
+      rmReps: "3",
+      rmRpe: "6"
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast("Error al guardar en memoria local");
+      }
+      updateHeaderSyncBadge();
+    }
+
+    // =========================================================================
+    // 3. UTILIDADES NUMÉRICAS Y CÁLCULOS (1RM, EPLEY, NORMALIZACIÓN COMA/PUNTO)
+    // =========================================================================
+    function parseNum(val) {
+      if (val === null || val === undefined || val === "") return NaN;
+      const clean = String(val).replace(",", ".").trim();
+      const n = parseFloat(clean);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function fmtNum(n, dec = 1) {
+      if (!Number.isFinite(n)) return "—";
+      const rounded = Math.round(n * Math.pow(10, dec)) / Math.pow(10, dec);
+      return String(rounded).replace(".", ",");
+    }
+
+    function calcEpley(kg, reps) {
+      if (!Number.isFinite(kg) || !Number.isFinite(reps) || kg <= 0 || reps <= 0) return NaN;
+      if (reps === 1) return kg;
+      return kg * (1 + reps / 30);
+    }
+
+    function calcEpleyRpe(kg, reps, rpe) {
+      if (!Number.isFinite(kg) || !Number.isFinite(reps) || kg <= 0 || reps <= 0) return NaN;
+      const rir = Number.isFinite(rpe) ? Math.max(0, Math.min(6, 10 - rpe)) : 0;
+      const effReps = reps + rir;
+      if (effReps <= 1) return kg;
+      return kg * (1 + effReps / 30);
+    }
+
+    function getTemplateItem(week, day, exerciseName) {
+      const tpl = week === "S8_Descarga" ? TEMPLATE_DELOAD : TEMPLATE_NORMAL;
+      return (tpl[day] || []).find(t => t.exercise === exerciseName) || { targetReps: "", rpeGuide: "", restSec: 120, opc: false };
+    }
+
+    function splitExerciseName(fullName) {
+      const idx = fullName.indexOf(" — ");
+      if (idx === -1) return { base: fullName, setLabel: "Serie" };
+      return {
+        base: fullName.slice(0, idx),
+        setLabel: fullName.slice(idx + 3)
+      };
+    }
+
+    function getPreviousWeekRef(week, day, exerciseName) {
+      const wIdx = WEEKS.indexOf(week);
+      if (wIdx <= 0) return null;
+      const prevWeek = WEEKS[wIdx - 1];
+      const rows = appState.weeks[prevWeek]?.[day] || [];
+      const match = rows.find(r => r.exercise === exerciseName);
+      if (!match || (!match.kg && !match.reps)) return null;
+      const kgTxt = match.kg ? match.kg : "?";
+      const repsTxt = match.reps ? match.reps : "?";
+      const rpeTxt = match.rpe ? ` @${match.rpe}` : "";
+      return `${kgTxt}×${repsTxt}${rpeTxt}`;
+    }
+
+    // =========================================================================
+    // 4. CRONÓMETRO REAL (BASADO EN Date.now() + WEB AUDIO API PARA iOS)
+    // =========================================================================
+    let audioCtx = null;
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      } catch (e) {}
+    }
+    document.addEventListener("touchstart", unlockAudio, { once: true, passive: true });
+    document.addEventListener("click", unlockAudio, { once: true });
+
+    function playFinishBeep() {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        [0, 0.22].forEach((offset, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(i === 0 ? 780 : 980, now + offset);
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.19);
+        });
+      } catch (e) {}
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          navigator.vibrate([180, 100, 180]);
+        }
+      } catch (e) {}
+    }
+
+    const timer = {
+      active: false,
+      paused: false,
+      totalMs: 120000,
+      endTime: 0,
+      remainingMs: 120000,
+      label: "Descanso",
+      intervalId: null
+    };
+
+    function formatMs(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function startTimer(seconds, label = "Descanso") {
+      unlockAudio();
+      const ms = Math.max(5, seconds) * 1000;
+      timer.active = true;
+      timer.paused = false;
+      timer.totalMs = ms;
+      timer.remainingMs = ms;
+      timer.endTime = Date.now() + ms;
+      timer.label = label;
+      document.getElementById("timerTitle").textContent = label;
+      document.getElementById("timerPauseBtn").textContent = "Pausar";
+      document.getElementById("timerBar").classList.remove("hidden");
+      if (timer.intervalId) clearInterval(timer.intervalId);
+      tickTimer();
+      timer.intervalId = setInterval(tickTimer, 250);
+    }
+
+    function tickTimer() {
+      if (!timer.active || timer.paused) return;
+      const rem = timer.endTime - Date.now();
+      timer.remainingMs = Math.max(0, rem);
+      const text = formatMs(timer.remainingMs);
+      document.getElementById("timerDisplay").textContent = text;
+      document.getElementById("quickTimerLabel").textContent = text;
+      const pct = Math.max(0, Math.min(100, (timer.remainingMs / timer.totalMs) * 100));
+      document.getElementById("timerProgress").style.width = `${pct}%`;
+
+      if (rem <= 0) {
+        clearInterval(timer.intervalId);
+        timer.intervalId = null;
+        timer.active = false;
+        document.getElementById("timerDisplay").textContent = "00:00";
+        document.getElementById("quickTimerLabel").textContent = "Timer";
+        playFinishBeep();
+        showToast(`¡Descanso terminado! (${timer.label})`);
+      }
+    }
+
+    function adjustTimer(deltaSec) {
+      if (!timer.active && timer.remainingMs <= 0) {
+        startTimer(Math.max(15, deltaSec), timer.label);
+        return;
+      }
+      const deltaMs = deltaSec * 1000;
+      if (timer.paused) {
+        timer.remainingMs = Math.max(0, timer.remainingMs + deltaMs);
+        timer.totalMs = Math.max(timer.totalMs, timer.remainingMs);
+        document.getElementById("timerDisplay").textContent = formatMs(timer.remainingMs);
+      } else {
+        timer.endTime = Math.max(Date.now(), timer.endTime + deltaMs);
+        timer.totalMs = Math.max(timer.totalMs, timer.endTime - Date.now());
+        tickTimer();
+      }
+    }
+
+    function toggleTimerPause() {
+      if (!timer.active) {
+        startTimer(120, "Descanso");
+        return;
+      }
+      if (timer.paused) {
+        timer.paused = false;
+        timer.endTime = Date.now() + timer.remainingMs;
+        document.getElementById("timerPauseBtn").textContent = "Pausar";
+        if (!timer.intervalId) timer.intervalId = setInterval(tickTimer, 250);
+        tickTimer();
+      } else {
+        timer.paused = true;
+        timer.remainingMs = Math.max(0, timer.endTime - Date.now());
+        document.getElementById("timerPauseBtn").textContent = "Reanudar";
+      }
+    }
+
+    function closeTimer() {
+      if (timer.intervalId) clearInterval(timer.intervalId);
+      timer.intervalId = null;
+      timer.active = false;
+      timer.paused = false;
+      document.getElementById("timerBar").classList.add("hidden");
+      document.getElementById("quickTimerLabel").textContent = "Timer";
+    }
+
+    document.getElementById("quickTimerBtn").addEventListener("click", () => {
+      if (document.getElementById("timerBar").classList.contains("hidden")) {
+        startTimer(120, "Descanso manual");
+      } else {
+        closeTimer();
+      }
+    });
+
+    // Sincronizar reloj al volver de segundo plano (iOS Safari)
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && timer.active && !timer.paused) {
+        tickTimer();
+      }
+    });
+
+    // =========================================================================
+    // 5. TOAST Y MODAL DE CONFIRMACIÓN
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function showConfirm(title, msg, onOk) {
+      const modal = document.getElementById("confirmModal");
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMsg").textContent = msg;
+      modal.classList.remove("hidden");
+      const cleanup = () => modal.classList.add("hidden");
+      document.getElementById("confirmCancel").onclick = cleanup;
+      document.getElementById("confirmOk").onclick = () => {
+        cleanup();
+        onOk();
+      };
+    }
+
+    // =========================================================================
+    // 6. SINCRONIZACIÓN BIDIRECCIONAL CON GOOGLE APPS SCRIPT
+    // =========================================================================
+    function markSheetPending(sheetName) {
+      if (!appState.pendingSheets.includes(sheetName)) {
+        appState.pendingSheets.push(sheetName);
+      }
+    }
+
+    function updateHeaderSyncBadge() {
+      const badge = document.getElementById("headerSyncBadge");
+      const hasUrl = Boolean(appState.settings.syncUrl.trim());
+      if (!hasUrl) {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Local`;
+      } else if (!navigator.onLine) {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Offline`;
+      } else if (appState.pendingSheets.length > 0) {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Pendiente (${appState.pendingSheets.length})`;
+      } else {
+        badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Sync OK`;
+      }
+    }
+
+    async function pushRowsToSheets(sheet, rows) {
+      const url = appState.settings.syncUrl.trim();
+      const token = appState.settings.syncToken.trim();
+      if (!url) {
+        showToast("Configura primero la URL de Apps Script en la pestaña Sync");
+        return false;
+      }
+      if (!navigator.onLine) {
+        markSheetPending(sheet);
+        saveState();
+        showToast("Sin cobertura: guardado en cola local");
+        return false;
+      }
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ token, action: "syncRows", sheet, rows })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Error en Apps Script");
+        appState.pendingSheets = appState.pendingSheets.filter(s => s !== sheet);
+        appState.settings.lastSync = new Date().toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
+        saveState();
+        return true;
+      } catch (err) {
+        markSheetPending(sheet);
+        saveState();
+        showToast("No se pudo sincronizar: " + err.message);
+        return false;
+      }
+    }
+
+    async function syncCurrentDay() {
+      const w = ui.week;
+      const d = ui.day;
+      const rows = (appState.weeks[w][d] || []).map(r => ({
+        day: d,
+        exercise: r.exercise,
+        kg: r.kg === "" ? "" : parseNum(r.kg),
+        reps: r.reps === "" ? "" : parseNum(r.reps),
+        rpe: r.rpe === "" ? "" : parseNum(r.rpe),
+        done: Boolean(r.done)
+      }));
+      showToast(`Sincronizando ${w} · ${d}...`);
+      const ok = await pushRowsToSheets(w, rows);
+      if (ok) {
+        showToast(`${w} · ${d} sincronizado con Sheets`);
+        if (ui.tab === "sync") render();
+      }
+    }
+
+    async function pushAllToSheets() {
+      const url = appState.settings.syncUrl.trim();
+      if (!url) { showToast("Introduce la URL de Apps Script"); return; }
+      showToast("Subiendo las 8 semanas a Sheets...");
+      let okCount = 0;
+      for (const w of WEEKS) {
+        const rows = [];
+        DAYS.forEach(d => {
+          (appState.weeks[w][d] || []).forEach(r => {
+            rows.push({
+              day: d,
+              exercise: r.exercise,
+              kg: r.kg === "" ? "" : parseNum(r.kg),
+              reps: r.reps === "" ? "" : parseNum(r.reps),
+              rpe: r.rpe === "" ? "" : parseNum(r.rpe),
+              done: Boolean(r.done)
+            });
+          });
+        });
+        const ok = await pushRowsToSheets(w, rows);
+        if (ok) okCount++;
+      }
+      if (okCount === WEEKS.length) {
+        showToast("Todas las semanas subidas a Sheets");
+      }
+      render();
+    }
+
+    async function pullFromSheets() {
+      const url = appState.settings.syncUrl.trim();
+      const token = appState.settings.syncToken.trim();
+      if (!url) { showToast("Introduce la URL de Apps Script"); return; }
+      if (!navigator.onLine) { showToast("Sin conexión a internet"); return; }
+      showToast("Descargando datos desde Google Sheets...");
+      try {
+        const res = await fetch(`${url}?action=pull&token=${encodeURIComponent(token)}`);
+        const data = await res.json();
+        if (!data.ok || !data.sheets) throw new Error(data.error || "Respuesta inválida");
+        WEEKS.forEach(w => {
+          const remoteRows = data.sheets[w];
+          if (!Array.isArray(remoteRows)) return;
+          const map = new Map();
+          remoteRows.forEach(rr => map.set(rr.exercise, rr));
+          DAYS.forEach(d => {
+            (appState.weeks[w][d] || []).forEach(localRow => {
+              const rr = map.get(localRow.exercise);
+              if (rr) {
+                localRow.kg = rr.kg !== "" && rr.kg !== null && rr.kg !== undefined ? String(rr.kg) : "";
+                localRow.reps = rr.reps !== "" && rr.reps !== null && rr.reps !== undefined ? String(rr.reps) : "";
+                localRow.rpe = rr.rpe !== "" && rr.rpe !== null && rr.rpe !== undefined ? String(rr.rpe) : "";
+                localRow.done = Boolean(rr.done);
+              }
+            });
+          });
+        });
+        appState.pendingSheets = [];
+        appState.settings.lastSync = new Date().toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
+        saveState();
+        showToast("Datos descargados y actualizados");
+        render();
+      } catch (err) {
+        showToast("Error al descargar: " + err.message);
+      }
+    }
+
+    async function testConnection() {
+      const url = appState.settings.syncUrl.trim();
+      const token = appState.settings.syncToken.trim();
+      if (!url) { showToast("Introduce primero la URL de Apps Script"); return; }
+      showToast("Probando conexión...");
+      try {
+        const res = await fetch(`${url}?action=ping&token=${encodeURIComponent(token)}`);
+        const data = await res.json();
+        if (data.ok) {
+          showToast("Conexión correcta con tu Google Sheets");
+        } else {
+          showToast("Error de autenticación: " + (data.error || "Token inválido"));
+        }
+      } catch (err) {
+        showToast("No se pudo conectar: revisa la URL o permisos");
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDERIZADO DE PESTAÑAS
+    // =========================================================================
+    function switchTab(tab) {
+      ui.tab = tab;
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle("text-sky-400", active);
+        btn.classList.toggle("text-slate-400", !active);
+      });
+      render();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function render() {
+      updateHeaderSyncBadge();
+      const main = document.getElementById("appMain");
+      if (ui.tab === "entreno") renderEntreno(main);
+      else if (ui.tab === "progreso") renderProgreso(main);
+      else if (ui.tab === "discos") renderDiscos(main);
+      else if (ui.tab === "sync") renderSync(main);
+    }
+
+    // --- PESTAÑA 1: ENTRENO ---
+    function renderEntreno(container) {
+      const rows = appState.weeks[ui.week][ui.day] || [];
+      const visibleRows = appState.settings.hideOptional
+        ? rows.filter(r => !getTemplateItem(ui.week, ui.day, r.exercise).opc)
+        : rows;
+
+      // Estadísticas del día
+      const totalSets = visibleRows.length;
+      const doneSets = visibleRows.filter(r => r.done).length;
+      let tonnage = 0;
+      visibleRows.forEach(r => {
+        if (r.done) {
+          const kg = parseNum(r.kg);
+          const reps = parseNum(r.reps);
+          if (Number.isFinite(kg) && Number.isFinite(reps)) tonnage += kg * reps;
+        }
+      });
+
+      // Agrupar filas por ejercicio base
+      const groups = [];
+      const groupMap = new Map();
+      visibleRows.forEach(r => {
+        const { base, setLabel } = splitExerciseName(r.exercise);
+        if (!groupMap.has(base)) {
+          const g = { base, items: [] };
+          groupMap.set(base, g);
+          groups.push(g);
+        }
+        groupMap.get(base).items.push({ row: r, setLabel, tpl: getTemplateItem(ui.week, ui.day, r.exercise) });
+      });
+
+      const hasSyncUrl = Boolean(appState.settings.syncUrl.trim());
+      const isLumbarDay = ui.day === "PIERNA" || ui.day === "PULL FB";
+
+      let html = `
+        <!-- Selector de Semanas -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2">
+          ${WEEKS.map(w => `
+            <button type="button" onclick="selectWeek('${w}')" class="h-9 px-3 rounded-xl text-xs font-bold shrink-0 transition border ${
+              ui.week === w
+                ? "bg-sky-500 text-slate-950 border-sky-400 shadow-sm shadow-sky-500/30"
+                : "bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700"
+            }">${w === "S8_Descarga" ? "S8 Desc." : w}</button>
+          `).join("")}
+        </div>
+
+        <!-- Píldoras de Días -->
+        <div class="grid grid-cols-5 gap-1.5 mt-1">
+          ${DAYS.map(d => `
+            <button type="button" onclick="selectDay('${d}')" class="h-10 rounded-xl text-[11px] font-bold transition border ${
+              ui.day === d
+                ? "bg-slate-100 text-slate-950 border-white"
+                : "bg-slate-900 text-slate-400 border-slate-800"
+            }">${d}</button>
+          `).join("")}
+        </div>
+
+        <!-- Resumen rápido del día + controles -->
+        <div class="mt-3 p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Series</div>
+              <div class="text-sm font-extrabold text-white">${doneSets} / ${totalSets}</div>
+            </div>
+            <div class="h-7 w-px bg-slate-800"></div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Tonelaje</div>
+              <div class="text-sm font-extrabold text-emerald-400">${Math.round(tonnage).toLocaleString("es-ES")} kg</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="toggleHideOptional()" class="h-9 px-2.5 rounded-xl text-[11px] font-semibold border ${
+              appState.settings.hideOptional
+                ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
+                : "bg-slate-800 text-slate-300 border-slate-700"
+            }">${appState.settings.hideOptional ? "Mostrar opc." : "Ocultar opc."}</button>
+            ${hasSyncUrl ? `
+              <button type="button" onclick="syncCurrentDay()" class="h-9 px-3 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold active:scale-95">
+                Sync día
+              </button>
+            ` : ""}
+          </div>
+        </div>
+
+        <!-- Nota del día -->
+        <div class="mt-2.5 p-3 rounded-2xl text-xs leading-relaxed border ${
+          isLumbarDay
+            ? "bg-amber-500/10 border-amber-500/30 text-amber-200/95"
+            : "bg-slate-900/60 border-slate-800 text-slate-300"
+        }">
+          <span class="font-bold">${isLumbarDay ? "⚠️ Nota y control:" : "📌 Guía:"}</span> ${DAY_NOTES[ui.day]}
+        </div>
+
+        <!-- Tarjetas de ejercicios -->
+        <div class="mt-3 space-y-3">
+      `;
+
+      groups.forEach(group => {
+        const isPerSide = group.base.includes("(kg/lado)");
+        const isBasic = BASIC_NAMES_SET.has(group.base);
+        const firstTpl = group.items[0].tpl;
+
+        // 1RM en vivo si es básico y tiene datos en la primera serie (Top set)
+        let rmBadgeHtml = "";
+        if (isBasic) {
+          const topRow = group.items[0].row;
+          const kg = parseNum(topRow.kg);
+          const reps = parseNum(topRow.reps);
+          const rpe = parseNum(topRow.rpe);
+          if (Number.isFinite(kg) && Number.isFinite(reps) && kg > 0 && reps > 0) {
+            const epley = calcEpley(kg, reps);
+            const epleyRpe = calcEpleyRpe(kg, reps, rpe);
+            rmBadgeHtml = `
+              <div class="mt-2 px-2.5 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-between text-[11px]">
+                <span class="text-sky-300 font-semibold">1RM est. (Top set)</span>
+                <span class="font-bold text-white">Epley: ${fmtNum(epley, 1)} kg ${Number.isFinite(rpe) ? `· RPE: ${fmtNum(epleyRpe, 1)} kg` : ""}</span>
+              </div>
+            `;
+          }
+        }
+
+        html += `
+          <section class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-lg shadow-black/20">
+            <div class="px-3.5 pt-3 pb-2.5 border-b border-slate-800/80">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <h2 class="text-sm font-extrabold text-white">${group.base}</h2>
+                    ${isPerSide ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">kg/lado</span>` : ""}
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5">${firstTpl.targetReps} · ${firstTpl.rpeGuide}</p>
+                </div>
+                <button type="button" onclick="startTimer(${firstTpl.restSec}, '${group.base.replace(/'/g, "\\'")}')" class="h-8 px-2.5 rounded-lg bg-slate-800 text-sky-300 text-[11px] font-semibold border border-slate-700 shrink-0 active:scale-95">
+                  ⏱ ${Math.floor(firstTpl.restSec / 60)}:${String(firstTpl.restSec % 60).padStart(2, "0")}
+                </button>
+              </div>
+              ${rmBadgeHtml}
+            </div>
+
+            <div class="divide-y divide-slate-800/70">
+              <div class="grid grid-cols-12 gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-950/40">
+                <div class="col-span-3">Serie</div>
+                <div class="col-span-3 text-center">${isPerSide ? "Kg/lado" : "Kg"}</div>
+                <div class="col-span-2 text-center">Reps</div>
+                <div class="col-span-2 text-center">RPE</div>
+                <div class="col-span-2 text-center">OK</div>
+              </div>
+        `;
+
+        group.items.forEach(({ row, setLabel, tpl }) => {
+          const prevRef = getPreviousWeekRef(ui.week, ui.day, row.exercise);
+          const safeId = encodeURIComponent(row.exercise);
+          const rowBg = row.done ? "bg-emerald-500/[0.08]" : "";
+
+          html += `
+            <div class="px-3 py-2.5 ${rowBg} transition-colors">
+              <div class="grid grid-cols-12 gap-1.5 items-center">
+                <div class="col-span-3 pr-1">
+                  <div class="text-xs font-bold ${row.done ? "text-emerald-300" : "text-slate-200"} leading-tight">${setLabel}</div>
+                  ${prevRef ? `<div class="text-[10px] text-sky-400/90 font-medium mt-0.5">Ant: ${prevRef}</div>` : `<div class="text-[10px] text-slate-500 mt-0.5">${tpl.targetReps.replace(" reps", "")}</div>`}
+                </div>
+                <div class="col-span-3">
+                  <input type="text" inputmode="decimal" value="${row.kg}" placeholder="—"
+                    onchange="updateSetField('${safeId}', 'kg', this.value)"
+                    class="w-full h-11 rounded-xl bg-slate-950 border ${row.done ? "border-emerald-500/40" : "border-slate-700"} text-center font-bold text-white focus:outline-none focus:border-sky-400" />
+                </div>
+                <div class="col-span-2">
+                  <input type="text" inputmode="decimal" value="${row.reps}" placeholder="—"
+                    onchange="updateSetField('${safeId}', 'reps', this.value)"
+                    class="w-full h-11 rounded-xl bg-slate-950 border ${row.done ? "border-emerald-500/40" : "border-slate-700"} text-center font-bold text-white focus:outline-none focus:border-sky-400" />
+                </div>
+                <div class="col-span-2">
+                  <input type="text" inputmode="decimal" value="${row.rpe}" placeholder="—"
+                    onchange="updateSetField('${safeId}', 'rpe', this.value)"
+                    class="w-full h-11 rounded-xl bg-slate-950 border ${row.done ? "border-emerald-500/40" : "border-slate-700"} text-center font-bold text-white focus:outline-none focus:border-sky-400" />
+                </div>
+                <div class="col-span-2 flex justify-center">
+                  <button type="button" onclick="toggleSetDone('${safeId}', ${tpl.restSec})"
+                    aria-label="Marcar serie hecha"
+                    class="w-11 h-11 rounded-xl flex items-center justify-center transition active:scale-90 border ${
+                      row.done
+                        ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/25"
+                        : "bg-slate-800 text-slate-400 border-slate-700"
+                    }">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div></section>`;
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function selectWeek(w) { ui.week = w; render(); }
+    function selectDay(d) { ui.day = d; render(); }
+    function toggleHideOptional() {
+      appState.settings.hideOptional = !appState.settings.hideOptional;
+      saveState();
+      render();
+    }
+
+    function updateSetField(encodedEx, field, rawVal) {
+      const exName = decodeURIComponent(encodedEx);
+      const row = (appState.weeks[ui.week][ui.day] || []).find(r => r.exercise === exName);
+      if (!row) return;
+      const cleaned = rawVal.replace(",", ".").trim();
+      row[field] = cleaned;
+      if (appState.settings.syncUrl.trim()) markSheetPending(ui.week);
+      saveState();
+      // Re-render solo si es un básico para actualizar 1RM en vivo
+      if (BASIC_NAMES_SET.has(splitExerciseName(exName).base)) render();
+    }
+
+    function toggleSetDone(encodedEx, restSec) {
+      const exName = decodeURIComponent(encodedEx);
+      const row = (appState.weeks[ui.week][ui.day] || []).find(r => r.exercise === exName);
+      if (!row) return;
+      row.done = !row.done;
+      if (appState.settings.syncUrl.trim()) markSheetPending(ui.week);
+      saveState();
+
+      if (row.done && appState.settings.autoTimer) {
+        startTimer(restSec, splitExerciseName(exName).base);
+      }
+      if (row.done && appState.settings.autoSync && appState.settings.syncUrl.trim()) {
+        pushRowsToSheets(ui.week, [{
+          day: ui.day,
+          exercise: row.exercise,
+          kg: row.kg === "" ? "" : parseNum(row.kg),
+          reps: row.reps === "" ? "" : parseNum(row.reps),
+          rpe: row.rpe === "" ? "" : parseNum(row.rpe),
+          done: row.done
+        }]);
+      }
+      render();
+    }
+
+    // --- PESTAÑA 2: PROGRESO ---
+    function renderProgreso(container) {
+      const selectedBasic = BASICS_TOPSET.find(b => b.key === ui.progressBasic) || BASICS_TOPSET[0];
+
+      // Datos S1-S8 del básico seleccionado
+      const points = WEEKS.map(w => {
+        const rows = appState.weeks[w][selectedBasic.day] || [];
+        const r = rows.find(x => x.exercise === selectedBasic.key);
+        const kg = r ? parseNum(r.kg) : NaN;
+        const reps = r ? parseNum(r.reps) : NaN;
+        const rpe = r ? parseNum(r.rpe) : NaN;
+        const epley = calcEpley(kg, reps);
+        const epleyRpe = calcEpleyRpe(kg, reps, rpe);
+        return { week: w, kg, reps, rpe, epley, epleyRpe, done: Boolean(r?.done) };
+      });
+
+      // Construir SVG limpio
+      const validPts = points.map((p, i) => ({ ...p, idx: i })).filter(p => Number.isFinite(p.epley));
+      let svgHtml = `<div class="text-xs text-slate-400 text-center py-8">Registra Kg y Reps en el Top set para ver la gráfica de 1RM.</div>`;
+      if (validPts.length > 0) {
+        const vals = validPts.map(p => p.epley);
+        const minV = Math.floor(Math.min(...vals) - 5);
+        const maxV = Math.ceil(Math.max(...vals) + 5);
+        const span = Math.max(10, maxV - minV);
+        const W = 320, H = 140, padX = 28, padY = 18;
+        const coords = validPts.map(p => {
+          const x = padX + (p.idx / (WEEKS.length - 1)) * (W - padX * 2);
+          const y = H - padY - ((p.epley - minV) / span) * (H - padY * 2);
+          return { x, y, ...p };
+        });
+        const polyline = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+        svgHtml = `
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-36 overflow-visible">
+            <line x1="${padX}" y1="${padY}" x2="${W - padX}" y2="${padY}" stroke="#1e293b" stroke-dasharray="3,3" />
+            <line x1="${padX}" y1="${H - padY}" x2="${W - padX}" y2="${H - padY}" stroke="#1e293b" />
+            <polyline fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polyline}" />
+            ${coords.map(c => `
+              <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="#0ea5e9" stroke="#0f172a" stroke-width="2" />
+              <text x="${c.x.toFixed(1)}" y="${(c.y - 9).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="9" font-weight="700">${fmtNum(c.epley, 0)}</text>
+              <text x="${c.x.toFixed(1)}" y="${H - 3}" text-anchor="middle" fill="#94a3b8" font-size="9">${c.week === "S8_Descarga" ? "S8" : c.week}</text>
+            `).join("")}
+          </svg>
+        `;
+      }
+
+      // Adherencia y tonelaje semanal
+      const weekStats = WEEKS.map(w => {
+        let total = 0, done = 0, ton = 0;
+        DAYS.forEach(d => {
+          (appState.weeks[w][d] || []).forEach(r => {
+            if (getTemplateItem(w, d, r.exercise).opc) return;
+            total++;
+            if (r.done) {
+              done++;
+              const k = parseNum(r.kg), rp = parseNum(r.reps);
+              if (Number.isFinite(k) && Number.isFinite(rp)) ton += k * rp;
+            }
+          });
+        });
+        return { week: w, pct: total ? Math.round((done / total) * 100) : 0, done, total, ton: Math.round(ton) };
+      });
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Selector de básico -->
+          <section class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800">
+            <label class="block text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-2">Evolución de Top Sets (6 Básicos)</label>
+            <select onchange="ui.progressBasic=this.value; render();" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold">
+              ${BASICS_TOPSET.map(b => `<option value="${b.key}" ${b.key === selectedBasic.key ? "selected" : ""}>${b.label} (${b.day})</option>`).join("")}
+            </select>
+
+            <div class="mt-3 p-2 rounded-xl bg-slate-950/70 border border-slate-800/80">
+              ${svgHtml}
+            </div>
+
+            <div class="mt-3 overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead>
+                  <tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800">
+                    <th class="py-2">Sem</th>
+                    <th class="py-2">Kg</th>
+                    <th class="py-2">Reps</th>
+                    <th class="py-2">RPE</th>
+                    <th class="py-2 text-right">1RM Est.</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                  ${points.map(p => `
+                    <tr>
+                      <td class="py-2 font-bold text-slate-300">${p.week === "S8_Descarga" ? "S8 Desc." : p.week}</td>
+                      <td class="py-2 text-white">${Number.isFinite(p.kg) ? fmtNum(p.kg, 1) : "—"}</td>
+                      <td class="py-2 text-white">${Number.isFinite(p.reps) ? fmtNum(p.reps, 0) : "—"}</td>
+                      <td class="py-2 text-slate-300">${Number.isFinite(p.rpe) ? fmtNum(p.rpe, 1) : "—"}</td>
+                      <td class="py-2 text-right font-bold text-sky-400">${Number.isFinite(p.epley) ? fmtNum(p.epley, 1) + " kg" : "—"}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Adherencia y tonelaje semanal -->
+          <section class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800">
+            <h2 class="text-xs uppercase tracking-wider font-bold text-slate-400 mb-3">Adherencia y Tonelaje Semanal</h2>
+            <div class="space-y-2.5">
+              ${weekStats.map(ws => `
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="font-bold text-slate-200">${ws.week === "S8_Descarga" ? "S8 Descarga" : ws.week}</span>
+                    <span class="text-slate-400">${ws.pct}% (${ws.done}/${ws.total}) · <strong class="text-emerald-400">${ws.ton.toLocaleString("es-ES")} kg</strong></span>
+                  </div>
+                  <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width: ${ws.pct}%;"></div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+
+          <!-- Reglas Opción B + Aviso Lumbar -->
+          <section class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-100 space-y-2">
+            <h3 class="font-extrabold text-amber-300">⚠️ Control lumbar y Reglas Opción B</h3>
+            <p><strong>Control lumbar:</strong> Mantén progresión conservadora en <em>Low Bar Squat</em> y <em>Romanian Deadlift</em>. Si notas molestia persistente o pérdida clara de velocidad en 2 sesiones seguidas, adelanta la <strong>S8_Descarga</strong>.</p>
+            <p><strong>Básicos (3–5 / 5–7 reps):</strong> Sube reps solo con técnica limpia y al menos RIR 1 (RPE ≤ 9). Al cerrar el techo del rango, sube +2,5 kg (banca/militar) o +2,5–5 kg (sentadilla/RDL) y vuelve al suelo del rango.</p>
+            <p><strong>Accesorios:</strong> +1 rep semanal hasta completar el rango, luego sube el mínimo peso disponible.</p>
+          </section>
+        </div>
+      `;
+    }
+
+    // --- PESTAÑA 3: DISCOS Y CALCULADORAS ---
+    function calcPlates(targetKg, mode) {
+      const plates = [25, 20, 15, 10, 5, 2.5, 1.25];
+      let perSide = mode === "bar" ? (targetKg - 20) / 2 : targetKg;
+      if (!Number.isFinite(perSide) || perSide <= 0) return { list: [], remainder: 0, perSide: 0 };
+      const list = [];
+      let rem = Math.round(perSide * 100) / 100;
+      plates.forEach(p => {
+        while (rem >= p - 0.001) {
+          list.push(p);
+          rem = Math.round((rem - p) * 100) / 100;
+        }
+      });
+      return { list, remainder: rem, perSide };
+    }
+
+    const PLATE_COLORS = {
+      25: "bg-rose-600 text-white",
+      20: "bg-sky-600 text-white",
+      15: "bg-amber-500 text-slate-950",
+      10: "bg-emerald-600 text-white",
+      5: "bg-slate-200 text-slate-950",
+      2.5: "bg-slate-600 text-white",
+      1.25: "bg-slate-700 text-slate-200"
+    };
+
+    function renderDiscos(container) {
+      const wVal = parseNum(ui.plateWeight);
+      const res = calcPlates(wVal, ui.plateMode);
+      const presets = ui.plateMode === "bar" ? [60, 85, 100, 115, 125, 130, 135] : [30, 35, 45, 75, 90, 100];
+
+      const rmKg = parseNum(ui.rmKg);
+      const rmReps = parseNum(ui.rmReps);
+      const rmRpe = parseNum(ui.rmRpe);
+      const epley = calcEpley(rmKg, rmReps);
+      const epleyRpe = calcEpleyRpe(rmKg, rmReps, rmRpe);
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Calculadora de discos -->
+          <section class="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+            <h2 class="text-sm font-extrabold text-white">Calculadora de Discos</h2>
+            <div class="grid grid-cols-2 gap-2 mt-3">
+              <button type="button" onclick="ui.plateMode='bar'; ui.plateWeight='130'; render();" class="h-10 rounded-xl text-xs font-bold border ${
+                ui.plateMode === "bar" ? "bg-sky-500 text-slate-950 border-sky-400" : "bg-slate-950 text-slate-300 border-slate-800"
+              }">Barra olímpica (20 kg)</button>
+              <button type="button" onclick="ui.plateMode='side'; ui.plateWeight='45'; render();" class="h-10 rounded-xl text-xs font-bold border ${
+                ui.plateMode === "side" ? "bg-amber-500 text-slate-950 border-amber-400" : "bg-slate-950 text-slate-300 border-slate-800"
+              }">Kg por lado directo</button>
+            </div>
+
+            <div class="mt-3">
+              <label class="text-xs text-slate-400 font-semibold">${ui.plateMode === "bar" ? "Peso total en barra (kg)" : "Peso en discos por cada lado (kg/lado)"}</label>
+              <input type="text" inputmode="decimal" value="${ui.plateWeight}" oninput="ui.plateWeight=this.value; render();"
+                class="mt-1 w-full h-12 px-4 rounded-xl bg-slate-950 border border-slate-700 text-xl font-extrabold text-white text-center focus:outline-none focus:border-sky-400" />
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 mt-3">
+              ${presets.map(p => `
+                <button type="button" onclick="ui.plateWeight='${p}'; render();" class="h-9 px-3 rounded-xl bg-slate-800 text-xs font-bold text-slate-200 border border-slate-700 active:scale-95">${p} kg</button>
+              `).join("")}
+            </div>
+
+            <div class="mt-4 p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+              <div class="text-xs text-slate-400 mb-2">Cargar <strong class="text-white">${fmtNum(res.perSide, 2)} kg</strong> en cada lado:</div>
+              ${res.list.length > 0 ? `
+                <div class="flex flex-wrap gap-2">
+                  ${res.list.map(p => `<span class="px-3 py-2 rounded-xl text-sm font-extrabold ${PLATE_COLORS[p]}">${p}</span>`).join("")}
+                </div>
+              ` : `<div class="text-xs text-slate-500">Solo barra o peso insuficiente.</div>`}
+              ${res.remainder > 0 ? `<div class="text-[11px] text-amber-400 mt-2">Resto no exacto por lado: ${fmtNum(res.remainder, 2)} kg</div>` : ""}
+            </div>
+          </section>
+
+          <!-- Calculadora rápida de 1RM -->
+          <section class="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+            <h2 class="text-sm font-extrabold text-white">Calculadora 1RM (Epley + RPE)</h2>
+            <div class="grid grid-cols-3 gap-2 mt-3">
+              <div>
+                <label class="text-[11px] text-slate-400 font-semibold">Kg</label>
+                <input type="text" inputmode="decimal" value="${ui.rmKg}" oninput="ui.rmKg=this.value; render();" class="mt-1 w-full h-11 rounded-xl bg-slate-950 border border-slate-700 text-center font-bold text-white" />
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 font-semibold">Reps</label>
+                <input type="text" inputmode="decimal" value="${ui.rmReps}" oninput="ui.rmReps=this.value; render();" class="mt-1 w-full h-11 rounded-xl bg-slate-950 border border-slate-700 text-center font-bold text-white" />
+              </div>
+              <div>
+                <label class="text-[11px] text-slate-400 font-semibold">RPE</label>
+                <input type="text" inputmode="decimal" value="${ui.rmRpe}" oninput="ui.rmRpe=this.value; render();" class="mt-1 w-full h-11 rounded-xl bg-slate-950 border border-slate-700 text-center font-bold text-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-3">
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-center">
+                <div class="text-[10px] uppercase text-slate-400 font-semibold">Epley directo</div>
+                <div class="text-lg font-extrabold text-sky-400 mt-0.5">${fmtNum(epley, 1)} kg</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-center">
+                <div class="text-[10px] uppercase text-slate-400 font-semibold">Ajustado por RPE</div>
+                <div class="text-lg font-extrabold text-emerald-400 mt-0.5">${fmtNum(epleyRpe, 1)} kg</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Conversor RPE <-> RIR -->
+          <section class="p-4 rounded-2xl bg-slate-900 border border-slate-800">
+            <h2 class="text-sm font-extrabold text-white mb-2">Equivalencia rápida RPE ↔ RIR</h2>
+            <div class="grid grid-cols-5 gap-1.5 text-center text-xs">
+              ${[[10,0],[9.5,0.5],[9,1],[8.5,1.5],[8,2],[7.5,2.5],[7,3],[6.5,3.5],[6,4],[5,5]].map(([rpe, rir]) => `
+                <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
+                  <div class="font-extrabold text-white">@${String(rpe).replace(".", ",")}</div>
+                  <div class="text-[10px] text-slate-400">RIR ${String(rir).replace(".", ",")}</div>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // --- PESTAÑA 4: SYNC Y RESPALDO ---
+    function renderSync(container) {
+      const s = appState.settings;
+      const pendingTxt = appState.pendingSheets.length > 0
+        ? `Pendiente de subir: ${appState.pendingSheets.join(", ")}`
+        : (s.lastSync ? `Última sincronización: ${s.lastSync}` : "Sin sincronizar aún");
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Configuración Apps Script -->
+          <section class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold text-white">Google Sheets (Apps Script)</h2>
+              <span class="text-[11px] font-semibold ${navigator.onLine ? "text-emerald-400" : "text-amber-400"}">${navigator.onLine ? "Online" : "Offline"}</span>
+            </div>
+            <p class="text-xs text-slate-400">${pendingTxt}</p>
+
+            <div>
+              <label class="text-xs text-slate-300 font-semibold">URL de la Web App (Apps Script)</label>
+              <input type="url" value="${s.syncUrl}" placeholder="https://script.google.com/macros/s/.../exec"
+                onchange="appState.settings.syncUrl=this.value.trim(); saveState(); render();"
+                class="mt-1 w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+            </div>
+
+            <div>
+              <label class="text-xs text-slate-300 font-semibold">Clave secreta (Token)</label>
+              <input type="password" value="${s.syncToken}" placeholder="Tu clave personal"
+                onchange="appState.settings.syncToken=this.value.trim(); saveState();"
+                class="mt-1 w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+            </div>
+
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+              <span class="text-xs font-semibold text-slate-200">Auto-sincronizar al marcar Hecho</span>
+              <input type="checkbox" ${s.autoSync ? "checked" : ""} onchange="appState.settings.autoSync=this.checked; saveState();" class="w-5 h-5 accent-sky-500" />
+            </label>
+
+            <label class="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+              <span class="text-xs font-semibold text-slate-200">Auto-iniciar cronómetro al marcar Hecho</span>
+              <input type="checkbox" ${s.autoTimer ? "checked" : ""} onchange="appState.settings.autoTimer=this.checked; saveState();" class="w-5 h-5 accent-sky-500" />
+            </label>
+
+            <div class="grid grid-cols-1 gap-2 pt-1">
+              <button type="button" onclick="testConnection()" class="h-11 rounded-xl bg-slate-800 text-sky-300 font-bold text-xs border border-slate-700 active:scale-98">Probar conexión</button>
+              <button type="button" onclick="pushAllToSheets()" class="h-11 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs active:scale-98">Subir todo a Sheets (Push)</button>
+              <button type="button" onclick="pullFromSheets()" class="h-11 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs border border-emerald-500/40 active:scale-98">Descargar desde Sheets (Pull)</button>
+            </div>
+          </section>
+
+          <!-- Respaldo local -->
+          <section class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2.5">
+            <h2 class="text-sm font-extrabold text-white">Respaldo Local y Exportación</h2>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="exportJSON()" class="h-11 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs border border-slate-700">Exportar JSON</button>
+              <button type="button" onclick="document.getElementById('importFileInput').click()" class="h-11 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs border border-slate-700">Importar JSON</button>
+              <button type="button" onclick="exportCSV()" class="h-11 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs border border-slate-700">Exportar CSV</button>
+              <button type="button" onclick="confirmReset()" class="h-11 rounded-xl bg-rose-500/15 text-rose-300 font-semibold text-xs border border-rose-500/30">Reiniciar datos</button>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. EXPORTAR / IMPORTAR / REINICIAR
+    // =========================================================================
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      downloadFile(`bloque_fuerza_8s_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(appState, null, 2), "application/json");
+      showToast("Copia JSON descargada");
+    }
+
+    function exportCSV() {
+      const lines = ["Semana,Dia,Ejercicio,Kg,Reps,RPE,Hecho"];
+      WEEKS.forEach(w => {
+        DAYS.forEach(d => {
+          (appState.weeks[w][d] || []).forEach(r => {
+            lines.push(`"${w}","${d}","${r.exercise.replace(/"/g, '""')}","${r.kg}","${r.reps}","${r.rpe}","${r.done ? "TRUE" : "FALSE"}"`);
+          });
+        });
+      });
+      downloadFile(`bloque_fuerza_8s_${new Date().toISOString().slice(0, 10)}.csv`, lines.join("\n"), "text/csv;charset=utf-8");
+      showToast("CSV descargado");
+    }
+
+    document.getElementById("importFileInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.weeks || !parsed.settings) throw new Error("Formato no válido");
+          appState = parsed;
+          saveState();
+          showToast("Copia JSON restaurada");
+          render();
+        } catch (err) {
+          showToast("Error al importar JSON");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    function confirmReset() {
+      showConfirm("Reiniciar datos de fábrica", "Se restaurarán los valores iniciales de S1 y se borrarán los registros locales. ¿Continuar?", () => {
+        const prevUrl = appState.settings.syncUrl;
+        const prevToken = appState.settings.syncToken;
+        appState = buildDefaultData();
+        appState.settings.syncUrl = prevUrl;
+        appState.settings.syncToken = prevToken;
+        saveState();
+        showToast("Datos reiniciados");
+        render();
+      });
+    }
+
+    window.addEventListener("online", updateHeaderSyncBadge);
+    window.addEventListener("offline", updateHeaderSyncBadge);
+
+    // Inicio
+    window.onload = function () {
+      render();
+    };
+  </script>
+</body>
+</html>
