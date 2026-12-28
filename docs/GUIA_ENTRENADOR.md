@@ -1,139 +1,161 @@
-# Manual del Entrenador — Gestión Multi-Cliente (Etapa 1)
+# Manual del Entrenador — Paso a paso (sin conocimientos técnicos)
 
-Esta guía explica cómo configurar el sistema **una sola vez** en tu Google Drive privado (coste **0 €/mes**) y cómo dar de alta, editar y supervisar a todos tus clientes desde una única pestaña (`Panel_Clientes`) con **telemetría automática en tiempo real**.
+Esta guía está pensada para que puedas usar la aplicación con todos tus clientes **sin saber nada de programación y sin pagar cuotas mensuales**.
 
-> **¿Buscas la guía para enviar a tus clientes?** Comparte directamente [`docs/GUIA_CLIENTE.md`](./GUIA_CLIENTE.md).
+- Tú sigues diseñando los entrenamientos como siempre, en **Google Sheets** (las hojas de cálculo de Google).
+- Cada cliente recibe un **enlace personal por WhatsApp**, lo abre en su móvil y apunta sus pesos, repeticiones, sensaciones y notas.
+- Todo lo que apunta el cliente aparece automáticamente en su hoja y, además, en tu **Panel de Control** verás en 5 segundos quién entrenó hoy y si alguien tiene alguna molestia.
 
----
+> **Tranquilidad sobre la privacidad**: todas tus hojas de Google Drive siguen siendo **100 % privadas solo para ti**. Ningún cliente puede entrar a tu Google Drive ni ver los entrenamientos de otras personas.
 
-## Arquitectura del flujo
-
-```mermaid
-flowchart LR
-    Coach["Entrenador (Google Drive privado)"] --> Panel["Hoja Maestra: Panel_Clientes"]
-    Coach --> SheetA["Hoja Cliente 1"]
-    Coach --> SheetB["Hoja Cliente 2"]
-    Panel --> Script["1 Apps Script Router (v3.1)"]
-    Script --> SheetA
-    Script --> SheetB
-    AppA["Movil Cliente 1 (PWA)"] <-->|"Token unico"| Script
-    AppB["Movil Cliente 2 (PWA)"] <-->|"Token unico"| Script
-    Script -.->|"Telemetria auto (G:J)"| Panel
-```
-
-- **Privacidad total**: todas tus hojas en Google Drive siguen en modo **Restringido / Privado** solo para ti. Ningún cliente puede abrir tu Drive ni ver datos de otros clientes.
-- **Un único script para todos**: cuando actualizas el código del Router en `Panel_Clientes`, la mejora aplica al instante a todos tus clientes.
-- **Dashboard en tiempo real gratis**: cada vez que un cliente sincroniza su entrenamiento, el propio script actualiza su fila en `Panel_Clientes` con la fecha del último sync, la última sesión, el estado lumbar (con alerta automática) y su última nota.
+> **¿Buscas la guía para enviar a tus clientes?** Reenvíales directamente [`GUIA_CLIENTE.md`](./GUIA_CLIENTE.md).
 
 ---
 
-## 1. Configuración inicial (solo 1 vez · ~10 min)
+## Parte 1 — Preparación inicial (solo se hace 1 vez · ~10 minutos)
 
-### 1.1 Estructura recomendada en Google Drive
+Esta parte solo tendrás que hacerla hoy. Cuando termines, dar de alta a cada cliente nuevo te llevará apenas 2 minutos.
+
+### Paso 1. Crea tus carpetas en Google Drive
+Entra en tu Google Drive (en el ordenador es mucho más cómodo) y crea una carpeta privada organizada así:
+
 ```text
-Entrenamientos_App/
-├── Panel_Clientes                 <- Hoja maestra con Apps Script Router v3.1
-├── 01_Plantillas/
-│   └── Plantilla_Bloque_Fuerza    <- Hoja modelo para duplicar por cliente
-└── 02_Clientes/
-    ├── Alex — Bloque Fuerza 8S
-    └── Laura — Hipertrofia 6S
+📁 Entrenamientos_App
+├── 📄 Panel_Clientes                (la crearemos en el Paso 2)
+├── 📁 01_Plantillas
+│   └── 📄 Plantilla_Bloque_Fuerza   (tu hoja modelo lista para duplicar)
+└── 📁 02_Clientes
+    ├── 📄 Alex — Bloque Fuerza 8S
+    └── 📄 Laura — Hipertrofia 6S
 ```
 
-### 1.2 Importar la plantilla lista de `Panel_Clientes` (3 clics)
-En lugar de crear las columnas y fórmulas a mano, usa la plantilla incluida en el repositorio: [`docs/plantilla-panel-clientes.xlsx`](./plantilla-panel-clientes.xlsx) *(también disponible en texto plano en [`plantilla-panel-clientes.csv`](./plantilla-panel-clientes.csv))*.
+### Paso 2. Importa tu hoja maestra `Panel_Clientes` (3 clics)
+Ya hemos dejado preparada una plantilla con todas las columnas, colores y fórmulas hechas para que no tengas que crearla a mano:
 
-1. Crea un Google Sheets nuevo llamado **`Panel_Clientes`**.
-2. Ve a **Archivo → Importar → Subir** y selecciona `docs/plantilla-panel-clientes.xlsx` → elige **Reemplazar hoja de cálculo**.
-3. Ya tendrás creadas automáticamente:
-   - La pestaña **`Panel_Clientes`** con columnas `A–K`, formato condicional semáforo en `estadoLumbar` (verde/ámbar/rojo) y fórmula automática en `magicLink`.
-   - Las celdas de configuración `M2` (`URL_APP_WEB`) y `N2` (`URL_ROUTER_EXEC`).
-   - Una pestaña **`Instrucciones`** como recordatorio rápido.
+1. Abre el archivo [`docs/plantilla-panel-clientes.xlsx`](./plantilla-panel-clientes.xlsx) en este repositorio y pulsa el botón de **descargar** (icono de flecha hacia abajo / *Download raw file*) para guardarlo en tu ordenador.
+2. Entra en Google Drive → **Nuevo → Hojas de cálculo de Google** y ponle de título **`Panel_Clientes`**.
+3. En el menú superior pulsa **Archivo → Importar → Subir**, selecciona el archivo `plantilla-panel-clientes.xlsx` que acabas de descargar y elige **Reemplazar hoja de cálculo**.
 
-#### Qué significa cada columna de `Panel_Clientes`
+Verás una tabla con **3 zonas** muy claras:
+- **Columnas `A` a `F` (cabecera azul oscuro)**: las rellenas **tú** con los datos de cada cliente.
+- **Columnas `G` a `J` (cabecera verde oscuro)**: se rellenan **solas** cada vez que un cliente termina un entreno (cuándo entrenó, qué día hizo, si tiene molestia lumbar y su última nota). **No hace falta tocarlas.**
+- **Columna `K` (cabecera azul medio)**: fabrica **sola** el enlace personal que enviarás por WhatsApp a cada cliente.
 
-| Columnas | Quién las rellena | Contenido |
-| :--- | :--- | :--- |
-| **`A–F`** (`clientId`, `nombre`, `token`, `sheetId`, `activo`, `bloqueActual`) | **Entrenador** | Datos de acceso y control de cada cliente. |
-| **`G–J`** (`ultimoSync`, `ultimaSesion`, `estadoLumbar`, `ultimaNota`) | **Automático (Apps Script)** | Telemetría actualizada al vuelo cada vez que el cliente pulsa Sync/Push. **No hace falta tocarlas.** |
-| **`K`** (`magicLink`) | **Fórmula automática** | Enlace listo para copiar y pegar por WhatsApp usando `M2` y `N2`. |
+### Paso 3. Conecta tu hoja con la app del móvil (una sola vez)
+Para que el móvil de tus clientes pueda leer su entrenamiento y guardar sus pesos en tu Google Drive, hay que pegar un pequeño conector dentro de `Panel_Clientes`:
 
-### 1.3 Desplegar Apps Script Router v3.1
-1. Dentro de tu hoja **`Panel_Clientes`**, abre **Extensiones → Apps Script**.
-2. Borra el contenido inicial de `Código.gs` y pega el archivo [`apps-script/Code.gs`](../apps-script/Code.gs).
-3. Pulsa **Guardar**.
-4. Pulsa **Implementar → Nueva implementación**:
-   - Tipo: **Aplicación web**
-   - Ejecutar como: **Yo**
-   - Quién tiene acceso: **Cualquier usuario** *(necesario para evitar bloqueos CORS; el acceso real queda protegido por los tokens de `Panel_Clientes`)*
-5. Autoriza los permisos y **copia la URL terminada en `/exec`**.
-6. Pega esa URL `/exec` en la celda **`N2`** de `Panel_Clientes` (y revisa que **`M2`** tenga tu URL de GitHub Pages).
+1. Abre el archivo [`apps-script/Code.gs`](../apps-script/Code.gs) en este repositorio y pulsa el icono de **Copiar** (dos cuadraditos arriba a la derecha del código) para copiar todo el texto.
+2. Vuelve a tu hoja **`Panel_Clientes`** en Google Sheets y en el menú superior pulsa **Extensiones → Apps Script**.
+3. Se abrirá una pestaña nueva con un texto corto (`function myFunction()...`):
+   - Selecciónalo todo (`Ctrl + A` en Windows o `Cmd + A` en Mac) y **bórralo**.
+   - Pega lo que copiaste (`Ctrl + V` o `Cmd + V`).
+   - Pulsa el icono de **Guardar** (el disquete arriba) o `Ctrl + S`.
+4. Ahora publícalo para que los móviles puedan conectar:
+   - Pulsa el botón azul **Implementar** (arriba a la derecha) → **Nueva implementación**.
+   - Haz clic en la **ruedecita (engranaje)** que aparece a la izquierda de *Seleccionar tipo* y elige **Aplicación web**.
+   - En **Ejecutar como**: deja elegido **Yo** *(tu correo de Google)*.
+   - En **Quién tiene acceso**: cambia a **Cualquier usuario** *(tranquilo: nadie podrá entrar sin la clave personal que tú asignes en tu tabla; esto solo permite que el móvil se comunique con Google sin bloqueos)*.
+   - Pulsa **Implementar** y luego **Autorizar acceso**.
 
-> **Consejo para enlaces más cortos**: si alojas tu propia copia en GitHub Pages, puedes pegar tu URL `/exec` en `DEFAULT_ROUTER_URL` dentro de [`js/api.js`](../js/api.js). Así el Magic Link solo necesita `#t=TOKEN&c=Nombre`.
+> **¡No te asustes con el aviso de Google!**
+> Al pulsar *Autorizar acceso* la primera vez, Google mostrará una pantalla de advertencia que dice **«Google no ha verificado esta aplicación»**. Es totalmente normal porque este conector lo acabas de guardar tú mismo en tu propia cuenta.
+> Para continuar, sigue estos 3 clics:
+> 1. Pulsa **Configuración avanzada** (texto pequeño abajo a la izquierda).
+> 2. Pulsa **Ir a Proyecto sin título (no seguro)** (abajo del todo).
+> 3. Pulsa **Permitir**.
 
----
+5. Te aparecerá una dirección web larga bajo **Aplicación web** (empieza por `https://script.google.com/...` y acaba en `/exec`). Pulsa **Copiar**.
+6. Vuelve a tu hoja **`Panel_Clientes`**, haz clic en la **celda amarilla `N2`** (`URL_ROUTER_EXEC`) y pega ahí esa dirección.
+7. Comprueba que la **celda amarilla `M2`** (`URL_APP_WEB`) tiene la dirección de tu app (por ejemplo `https://alexhernan94.github.io/app-planificacion-gym/`).
 
-## 2. Alta de un cliente nuevo (~2 minutos)
-
-1. **Duplica tu plantilla de entrenamiento** en `02_Clientes/`, renómbrala (ej. `Alex — Bloque Fuerza 8S`) y copia su **`sheetId`** de la barra de direcciones:
-   `https://docs.google.com/spreadsheets/d/`**`SHEET_ID_DEL_CLIENTE`**`/edit`
-2. **Rellena una fila (`A–F`) en `Panel_Clientes`**:
-
-   | `clientId` | `nombre` | `token` | `sheetId` | `activo` | `bloqueActual` |
-   | :--- | :--- | :--- | :--- | :--- | :--- |
-   | `alex` | `Alex` | `cli_alex_8f4k2m9p7q` | `1AbCdEfGhIjKlMn...` | `TRUE` | `Bloque Fuerza 8S` |
-
-   - Usa siempre un **token aleatorio largo y único** por cliente.
-   - Asegúrate de dejar `activo` en `TRUE`.
-3. **Copia el Magic Link** que acaba de aparecer automáticamente en la **columna `K`** *(también puedes generarlo desde la app en Sync → Modo Entrenador)*.
-4. **Envíalo al cliente por WhatsApp** junto con la [`Guía del Cliente`](./GUIA_CLIENTE.md):
-   > *¡Hola! Aquí tienes tu enlace personal de la app de entrenamientos:*
-   > *[PEGAR MAGIC LINK DE LA COLUMNA K]*
-   > *Ábrelo en Chrome (Android) o Safari (iPhone), espera 2 segundos a que descargue tu plan y dale a «Añadir a pantalla de inicio».*
+¡Listo! Ya no tendrás que repetir nunca más esta Parte 1.
 
 ---
 
-## 3. Día a día diseñando y supervisando clientes
+## Parte 2 — Cómo dar de alta a un cliente nuevo (2 minutos)
 
-### 3.1 Supervisión rápida en 5 segundos (Telemetría en `Panel_Clientes`)
-Cada vez que abres **`Panel_Clientes`** ves de un vistazo el estado de toda tu cartera sin abrir las hojas una por una:
-- **`ultimoSync` (`G`)**: te permite detectar quién lleva varios días sin registrar entrenamientos.
-- **`ultimaSesion` (`H`)**: muestra la última semana y día que subió (ej. `S2 — PIERNA`).
-- **`estadoLumbar` (`I`)**: se colorea automáticamente:
-  - **Verde (`Bien`)**: sin incidencias.
-  - **Ámbar (`Fatiga leve`)**: vigilar volumen/recuperación.
-  - **Rojo (`Molestia lumbar` o `ALERTA: Molestia lumbar (2 seguidas)`)**: entrar en su hoja para ajustar cargas o adelantar `S8_Descarga`.
-- **`ultimaNota` (`J`)**: último comentario que dejó el cliente en alguna serie (ej. `Leg Press: máquina ocupada, hice unilateral`). No se borra si el cliente sincroniza después sin escribir notas nuevas.
+Cada vez que empiece contigo un cliente nuevo (por ejemplo, **Alex**), solo tienes que hacer 4 pasos:
 
-### 3.2 Reglas de formato en la hoja de cada cliente
-| Elemento | Regla obligatoria | Ejemplo |
-| :--- | :--- | :--- |
-| **Pestañas de semanas** | Empiezan por `S` + número (`Resumen`, `Panel_Clientes` y `Checkins` se ignoran) | `S1`, `S2`, ..., `S8_Descarga` |
-| **Cabecera de día** | Texto en **MAYÚSCULAS** en Col A, con Col B y Col C vacías | `PIERNA`, `TORSO`, `PULL FB` |
-| **Nota del día** | Texto largo justo debajo de la cabecera del día (Col A, con B y C vacías) | *Calentamiento 8-10 min...* |
-| **Filas de series (A–C)** | Col A: `Ejercicio — Serie` · Col B: rango en texto · Col C: RPE y descanso | `Low Bar Squat — Top set` \| `3–5 reps` \| `RPE 7,5–8,5, 3–4'` |
-| **Etiquetas inteligentes** | `(kg/lado)` activa modo por lado · `(opc.)` ocultable · `Top set` va a Progreso | `Leg Press (kg/lado) — Serie 1` |
+### Paso 1. Crea su hoja de entrenamientos
+En tu carpeta `01_Plantillas`, haz clic derecho sobre tu plantilla de bloque → **Hacer una copia**, muévela a `02_Clientes` y ponle un nombre claro (ej. `Alex — Bloque Fuerza 8S`).
 
-> **Importante en Columna B**: incluye siempre texto (ej. `3–5 reps`) o formato texto plano para que Google Sheets no convierta `3-5` en una fecha.
+### Paso 2. Copia el código de esa hoja
+Abre la hoja nueva de Alex y mira la dirección web arriba del todo en tu navegador. Verás algo así:
 
-### 3.3 Detalle dentro de la hoja individual del cliente
-Cuando entres en la hoja de un cliente concreto encontrarás:
-- **Columnas `D–G`**: `Kg`, `Reps`, `RPE` y casilla `Hecho`.
-- **Columna `H` (`Nota cliente`)**: comentarios concretos serie a serie.
-- **Pestaña `Checkins`**: histórico completo de estado lumbar/fatiga por sesión.
-- **Pestaña `Resumen`**: adherencia semanal, tonelaje y evolución de 1RM recalculados por las fórmulas.
+```text
+https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz123456789/edit
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                       Copia SOLO este trozo (entre /d/ y /edit)
+```
 
-### 3.4 Cambiar de bloque o dar de baja a un cliente
-- **Nuevo bloque (ej. Bloque 2)**: crea la nueva hoja del cliente, actualiza su `sheetId` y `bloqueActual` en `Panel_Clientes` y avísale para que pulse **Sync → Pull** en su app *(no necesita un nuevo enlace)*.
-- **Dar de baja**: cambia `activo` a `FALSE` en `Panel_Clientes`. El acceso se revoca al instante.
+### Paso 3. Añade su fila en `Panel_Clientes`
+Abre **`Panel_Clientes`** y rellena una nueva fila (columnas `A` a `F`):
+
+| `clientId` | `nombre` | `token` *(clave personal)* | `sheetId` *(código de la hoja)* | `activo` | `bloqueActual` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `alex` | `Alex` | `alex-2026-x9k4m2` | *(pega el código del Paso 2)* | `TRUE` | `Bloque Fuerza 8S` |
+
+- **En `token` (clave personal)**: invéntate una clave diferente para cada cliente, mezclando letras y números, **sin espacios ni tildes** (por ejemplo `laura-2026-p7q3n8`).
+- **En `activo`**: deja elegido `TRUE`.
+
+### Paso 4. Envíale su enlace por WhatsApp
+En cuanto rellenes la fila, verás que en la **columna `K` (`magicLink`)** aparece automáticamente un enlace largo para ese cliente. Cópialo y envíaselo por WhatsApp junto con la [`Guía del Cliente`](./GUIA_CLIENTE.md):
+
+> *¡Hola Alex! Aquí tienes tu enlace personal para llevar tu rutina en el móvil:*
+> *[PEGAR ENLACE DE LA COLUMNA K]*
+> *Ábrelo en Chrome (si tienes Android) o en Safari (si tienes iPhone), espera 2 segundos a que cargue tu plan y dale a «Añadir a pantalla de inicio» para tenerla como una app normal.*
 
 ---
 
-## 4. Solución rápida de problemas
+## Parte 3 — Tu día a día como entrenador
 
-| Problema | Causa habitual | Solución |
+### 1. Revisa a todos tus clientes en 5 segundos
+Abre **`Panel_Clientes`** por la mañana. Sin abrir una sola hoja individual verás de golpe:
+- **Columna `G` (`ultimoSync`)**: fecha y hora de la última vez que el cliente subió su entrenamiento. Así sabes al instante quién está entrenando al día y quién lleva varios días sin registrar nada.
+- **Columna `H` (`ultimaSesion`)**: última semana y día que entrenó (por ejemplo `S2 — PIERNA`).
+- **Columna `I` (`estadoLumbar`)**: se pinta sola con un semáforo:
+  - **Verde (`Bien`)**: todo perfecto.
+  - **Amarillo (`Fatiga leve`)**: conviene vigilar el cansancio.
+  - **Rojo (`Molestia lumbar` o `ALERTA: Molestia lumbar (2 seguidas)`)**: entra en su hoja para bajar carga o adelantar la semana de descarga.
+- **Columna `J` (`ultimaNota`)**: último comentario que escribió el cliente en alguna serie (ej. *"Leg Press: máquina ocupada, hice prensa unilateral"*).
+
+### 2. Cómo diseñar o cambiar entrenamientos en la hoja de un cliente
+Puedes editar ejercicios, series, pesos o notas en cualquier momento en la hoja del cliente. Solo respeta estas **5 reglas sencillas** para que la app del móvil lo entienda perfectamente:
+
+1. **Nombres de las pestañas de semanas**: deben empezar por **`S`** y un número (`S1`, `S2`, `S3`… `S8_Descarga`). Las pestañas `Resumen` y `Checkins` se quedan aparte y la app no las muestra como semanas.
+2. **Nombre de cada día**: escríbelo en **MAYÚSCULAS** en la Columna A, dejando vacías las columnas B y C (ej. `PIERNA`, `TORSO`, `MET`, `PULL FB`, `PUSH`).
+3. **Nota o calentamiento del día**: si escribes un párrafo justo debajo del nombre del día (en la Columna A, dejando B y C vacías), le aparecerá al cliente como aviso desplegable arriba de su sesión.
+4. **Cada serie de ejercicio (Columnas A, B y C)**:
+   - **Columna A**: nombre del ejercicio + espacio + guion largo (`—`) + nombre de la serie.
+     Ejemplo: `Low Bar Squat — Top set` o `Leg Press (kg/lado) — Serie 1`.
+   - **Columna B**: repeticiones objetivo **escribiendo siempre la palabra `reps`** (ej. `3–5 reps`, `8–12 reps`). *Truco: si escribes solo `3-5`, Google Sheets a veces cree que es la fecha «3 de mayo».*
+   - **Columna C**: esfuerzo objetivo y tiempo de descanso (ej. `RPE 8–9 (RIR 1–2), 3–4'`). La app lee el tiempo de descanso de aquí para poner el cronómetro automático al cliente.
+5. **Tres etiquetas útiles que la app entiende sola** si las escribes en la Columna A:
+   - **`(kg/lado)`**: le avisa al cliente con una etiqueta amarilla que anote solo el peso de un lado (ideal para prensa, multipower o remo en barra) y ajusta su calculadora de discos.
+   - **`(opc.)`**: marca la serie como opcional para que el cliente pueda ocultarla si va justo de tiempo.
+   - **`Top set`**: mete ese ejercicio automáticamente en las gráficas de evolución de fuerza del cliente.
+
+> Cuando hagas un cambio en la hoja de un cliente, simplemente avísale por WhatsApp: *«Te he actualizado la rutina, entra en Sync y dale al botón azul de Actualizar plan»*.
+
+### 3. Qué verás dentro de la hoja individual del cliente
+Si entras en la hoja de un cliente concreto verás:
+- **Columnas `D`, `E`, `F`, `G`**: los kilos, repeticiones, esfuerzo (RPE) y casilla de hecho que ha ido apuntando.
+- **Columna `H` (`Nota cliente`)**: sus comentarios serie por serie *(aparece sola cuando escribe su primera nota)*.
+- **Pestaña `Checkins`**: el historial completo de cómo ha sentido la espalda / fatiga en cada sesión.
+- **Pestaña `Resumen`**: gráficas y cálculos automáticos del bloque completo.
+
+### 4. Empezar un bloque nuevo o dar de baja a un cliente
+- **Pasar a un Bloque 2**: crea la hoja nueva del cliente en `02_Clientes`, pega su nuevo código de hoja en la **columna `D`** de `Panel_Clientes` y cambia el nombre en la **columna `F`** (`bloqueActual`). Cuando el cliente pulse el botón azul **Actualizar plan** en su móvil, le aparecerá el nuevo bloque sin tener que volver a instalar nada.
+- **Dar de baja a un cliente**: cambia su columna `E` (`activo`) de `TRUE` a `FALSE`. En ese mismo instante deja de tener acceso.
+
+---
+
+## Parte 4 — Si algo falla (guía rápida)
+
+| Qué pasa | Por qué ocurre | Cómo solucionarlo |
 | :--- | :--- | :--- |
-| **Token inválido** | Espacio extra en el token, falta la fila en `Panel_Clientes` o no se publicó una nueva versión del script. | Revisar columna `C` y confirmar implementación activa en Apps Script. |
-| **Acceso desactivado** | Columna `E` (`activo`) está en `FALSE` o vacía. | Marcar `TRUE` en `Panel_Clientes`. |
-| **Falta `kg/lado` o `↩ Prev`** | Se renombró el ejercicio entre semanas sin mantener `(kg/lado)` o el mismo nombre base. | Mantener nombres consistentes y la etiqueta `(kg/lado)` cuando se registren discos por lado. |
-| **Cambios en `Code.gs` no se aplican** | Guardar el archivo en Apps Script no actualiza el despliegue `/exec`. | **Implementar → Gestionar implementaciones → Editar (lápiz) → Versión: Nueva versión → Implementar**. |
+| Al cliente le sale **«Token inválido»** | Falta su fila en `Panel_Clientes` o se coló un espacio al principio/final de la clave en la columna `C`. | Revisa la columna `C` y quita espacios extra. |
+| Al cliente le sale **«Acceso desactivado»** | La columna `E` (`activo`) está en `FALSE` o vacía. | Pon `TRUE` en la columna `E`. |
+| Un ejercicio no muestra la etiqueta `kg/lado` ni lo de la semana pasada | Se cambió el nombre del ejercicio de una semana a otra o se olvidó escribir `(kg/lado)`. | Pon el mismo nombre en ambas semanas y añade `(kg/lado)` si se anota por lado. |
+| Cambié un ejercicio en Sheets pero el cliente aún ve el antiguo | La app guarda todo en el móvil para funcionar sin cobertura. | Dile al cliente que entre en la pestaña **Sync** y pulse **Actualizar plan y datos desde Sheets**. |
+| Pegué una versión nueva del código en Apps Script y nada cambió | En Apps Script, pulsar *Guardar* no publica el cambio. | Pulsa **Implementar → Gestionar implementaciones → icono del lápiz (Editar) → Versión: Nueva versión → Implementar**. |
