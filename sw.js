@@ -1,4 +1,4 @@
-const CACHE_NAME = "fuerza-8s-v3.3.0";
+const CACHE_NAME = "fuerza-8s-v3.4.0";
 
 const APP_SHELL_ASSETS = [
   "./",
@@ -23,6 +23,8 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_ASSETS))
   );
+  // Activación inmediata para que clientes en versiones anteriores no queden atascados en caché
+  self.skipWaiting();
 });
 
 self.addEventListener("message", (event) => {
@@ -53,33 +55,20 @@ self.addEventListener("fetch", (event) => {
   // Nunca cachear llamadas externas de API (Apps Script, etc.)
   if (url.origin !== self.location.origin) return;
 
-  // Navegación HTML: network-first con fallback a caché para tener últimas mejoras y funcionar offline
-  if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
-          return res;
-        })
-        .catch(() => caches.match("./index.html"))
-    );
-    return;
-  }
-
-  // Assets locales: stale-while-revalidate (arranque instantáneo + actualización silenciosa)
+  // Network-First con respaldo offline: con cobertura siempre entrega la última versión;
+  // sin cobertura en el gimnasio devuelve la copia cacheada al instante.
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(req, { cache: "no-cache" })
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          const cacheKey = req.mode === "navigate" ? "./index.html" : req;
+          caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
+        }
+        return res;
+      })
+      .catch(() =>
+        caches.match(req.mode === "navigate" ? "./index.html" : req)
+      )
   );
 });
