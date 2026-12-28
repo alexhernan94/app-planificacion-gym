@@ -1,0 +1,26 @@
+{
+  "name": "Bloque Fuerza — Planificación Gym",
+  "short_name": "Fuerza 8S",
+  "description": "App móvil offline-first para seguimiento de entrenamientos de fuerza sincronizada con Google Sheets.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090e17",
+  "theme_color": "#0c121e",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
