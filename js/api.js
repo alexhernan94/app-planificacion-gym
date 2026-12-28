@@ -114,7 +114,8 @@ export async function pullPlanFromBackend() {
             reps: r.reps !== "" && r.reps !== null && r.reps !== undefined ? String(r.reps) : "",
             rpe: r.rpe !== "" && r.rpe !== null && r.rpe !== undefined ? String(r.rpe) : "",
             done: Boolean(r.done),
-            note: String(r.note || "")
+            note: String(r.note || ""),
+            videoUrl: String(r.videoUrl || "").trim()
           }))
         }))
       };
@@ -122,6 +123,7 @@ export async function pullPlanFromBackend() {
 
     appState.sheetOrder = data.sheetOrder.filter((s) => Boolean(cleanSheets[s]));
     appState.sheets = cleanSheets;
+    appState.videos = data.videos && typeof data.videos === "object" ? data.videos : {};
     appState.sourceMode = "sheets";
     appState.apiVersion = data.version || 2;
     if (data.client) {

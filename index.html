@@ -29,12 +29,6 @@
         </div>
         <p id="headerSubtitle" class="brand-sub">PWA Offline · Google Sheets</p>
       </div>
-      <div class="header-actions">
-        <button id="quickTimerBtn" type="button" aria-label="Abrir temporizador" class="btn-timer-quick tabular">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/></svg>
-          <span id="quickTimerLabel">Timer</span>
-        </button>
-      </div>
     </div>
     <div id="headerProgressTrack" class="header-progress-track">
       <div id="headerProgressFill" class="header-progress-fill"></div>
@@ -43,38 +37,6 @@
 
   <!-- Contenido principal -->
   <main id="appMain" class="app-main"></main>
-
-  <!-- Barra flotante del cronómetro de descanso -->
-  <aside id="timerBar" class="timer-bar hidden" aria-label="Cronómetro de descanso">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.25rem;">
-      <div id="timerTitle" class="timer-label">Descanso</div>
-      <div id="timerNextSet" class="timer-next"></div>
-    </div>
-    <div class="timer-top">
-      <div id="timerDisplay" class="timer-clock tabular">02:00</div>
-      <div class="timer-controls">
-        <button id="timerMinusBtn" type="button" class="timer-btn">-15s</button>
-        <button id="timerPlusBtn" type="button" class="timer-btn">+30s</button>
-        <button id="timerPauseBtn" type="button" class="timer-btn primary">Pausar</button>
-        <button id="timerResetBtn" type="button" aria-label="Reiniciar temporizador" class="timer-btn icon-only">
-          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-        </button>
-        <button id="timerCloseBtn" type="button" aria-label="Cerrar temporizador" class="timer-btn icon-only">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="pill-strip" style="margin-top:0.5rem;">
-      <button type="button" data-timer-preset="60" data-timer-label="Descanso 60&quot;" class="timer-btn" style="height:28px;font-size:0.68rem;">60"</button>
-      <button type="button" data-timer-preset="90" data-timer-label="Descanso 90&quot;" class="timer-btn" style="height:28px;font-size:0.68rem;">90"</button>
-      <button type="button" data-timer-preset="120" data-timer-label="Descanso 2'" class="timer-btn" style="height:28px;font-size:0.68rem;">2'</button>
-      <button type="button" data-timer-preset="180" data-timer-label="Descanso 3'" class="timer-btn" style="height:28px;font-size:0.68rem;">3'</button>
-      <button type="button" data-timer-preset="210" data-timer-label="Descanso 3'30&quot;" class="timer-btn" style="height:28px;font-size:0.68rem;">3'30"</button>
-    </div>
-    <div class="timer-progress">
-      <div id="timerProgress" class="timer-progress-bar"></div>
-    </div>
-  </aside>
 
   <!-- Navegación inferior fija -->
   <nav class="bottom-nav" aria-label="Navegación principal">

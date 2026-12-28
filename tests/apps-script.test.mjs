@@ -238,3 +238,53 @@ test("Direct mode works when Panel_Clientes does not exist", () => {
   assert.equal(ping.mode, "direct");
   assert.deepEqual(ping.sheets, ["S1"]);
 });
+
+test("Pull merges master Videos tab, client Videos override, and Col I videoUrl while syncBatch preserves Col I", () => {
+  const s1 = new MockSheet("S1", [
+    ["SEMANA 1"],
+    ["Subtitulo"],
+    ["Ejercicio", "Obj Reps", "RPE y Descanso", "Kg", "Reps", "RPE", "Hecho", "Nota cliente", "Video"],
+    ["PIERNA", "", ""],
+    ["Low Bar Squat — Top set", "3–5 reps", "RPE 8, 3'", "", "", "", false, "", "https://youtu.be/col_i_squat"]
+  ]);
+  const clientVideos = new MockSheet("Videos", [
+    ["Ejercicio", "Enlace YouTube"],
+    ["Bench Press", "https://youtu.be/client_bench"]
+  ]);
+  const alexSs = new MockSpreadsheet("Alex", [s1, clientVideos]);
+
+  const panelSheet = new MockSheet("Panel_Clientes", [
+    ["clientId", "nombre", "token", "sheetId", "activo", "bloqueActual"],
+    ["alex", "Alex", "tok_alex_123", "sheet_alex", true, "Fuerza 8S"]
+  ]);
+  const masterVideos = new MockSheet("Videos", [
+    ["Ejercicio", "Enlace YouTube"],
+    ["Low Bar Squat", "https://youtu.be/master_squat"],
+    ["Bench Press", "https://youtu.be/master_bench"],
+    ["Romanian Deadlift", "https://youtu.be/master_rdl"]
+  ]);
+  const hostSs = new MockSpreadsheet("Panel_Clientes", [panelSheet, masterVideos]);
+
+  const gs = loadAppsScript({ activeSs: hostSs, byId: { sheet_alex: alexSs } });
+
+  const pulled = post(gs, { token: "tok_alex_123", action: "pull" });
+  assert.equal(pulled.ok, true);
+  assert.deepEqual(pulled.sheetOrder, ["S1"]); // Videos tab ignored as week
+  assert.equal(pulled.videos["Low Bar Squat"], "https://youtu.be/master_squat");
+  assert.equal(pulled.videos["Romanian Deadlift"], "https://youtu.be/master_rdl");
+  assert.equal(pulled.videos["Bench Press"], "https://youtu.be/client_bench"); // client overrides master
+  assert.equal(pulled.sheets.S1.days[0].rows[0].videoUrl, "https://youtu.be/col_i_squat");
+
+  // syncBatch escribe D..H y NO debe borrar Columna I (Video)
+  const syncRes = post(gs, {
+    token: "tok_alex_123",
+    action: "syncBatch",
+    sheets: {
+      S1: [{ day: "PIERNA", exercise: "Low Bar Squat — Top set", kg: 130, reps: 3, rpe: 8, done: true, note: "Muy bien" }]
+    }
+  });
+  assert.equal(syncRes.ok, true);
+  assert.equal(s1.grid[4][3], 130);
+  assert.equal(s1.grid[4][7], "Muy bien");
+  assert.equal(s1.grid[4][8], "https://youtu.be/col_i_squat");
+});

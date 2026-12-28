@@ -83,6 +83,9 @@ export function renderSync(container, ctx) {
         ` : ""}
 
         <div style="font-size:0.78rem;color:var(--text-primary);"><strong>Origen:</strong> ${escapeHtml(modeLabel)}</div>
+        ${Object.keys(appState.videos || {}).length > 0 ? `
+          <div style="font-size:0.78rem;color:var(--text-secondary);"><strong>Vídeos técnicos:</strong> ${Object.keys(appState.videos).length} ejercicios con enlace</div>
+        ` : ""}
         <div style="font-size:0.78rem;color:var(--text-secondary);">
           <strong>Pendientes de subir:</strong>
           <span style="font-weight:800;color:${dirty > 0 ? "var(--accent-amber)" : "var(--accent-emerald)"};">${dirty} cambio(s)</span>
@@ -111,13 +114,8 @@ export function renderSync(container, ctx) {
         </div>
 
         <label class="toggle-row">
-          <span style="font-size:0.78rem;font-weight:600;">Auto-sync al marcar series (con debounce)</span>
+          <span style="font-size:0.78rem;font-weight:600;">Auto-sync al marcar series</span>
           <input id="toggleAutoSync" type="checkbox" ${s.autoSync ? "checked" : ""} />
-        </label>
-
-        <label class="toggle-row">
-          <span style="font-size:0.78rem;font-weight:600;">Auto-iniciar cronómetro al marcar Hecho</span>
-          <input id="toggleAutoTimer" type="checkbox" ${s.autoTimer ? "checked" : ""} />
         </label>
 
         <label class="toggle-row">
@@ -192,11 +190,6 @@ export function renderSync(container, ctx) {
 
   document.getElementById("toggleAutoSync")?.addEventListener("change", (e) => {
     appState.settings.autoSync = e.target.checked;
-    saveState();
-  });
-
-  document.getElementById("toggleAutoTimer")?.addEventListener("change", (e) => {
-    appState.settings.autoTimer = e.target.checked;
     saveState();
   });
 

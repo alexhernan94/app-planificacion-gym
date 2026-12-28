@@ -78,3 +78,18 @@ export function formatNowES() {
     timeStyle: "short"
   });
 }
+
+/**
+ * Valida y normaliza un enlace de vídeo (solo permite http:// o https:// para prevenir esquemas inseguros).
+ */
+export function sanitizeVideoUrl(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s) return "";
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+    return parsed.href;
+  } catch (e) {
+    return "";
+  }
+}
