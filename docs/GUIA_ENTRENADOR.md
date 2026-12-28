@@ -29,14 +29,18 @@ Entra en tu Google Drive (en el ordenador es mucho más cómodo) y crea una carp
     └── 📄 Laura — Hipertrofia 6S
 ```
 
-### Paso 2. Importa tu hoja maestra `Panel_Clientes` (3 clics)
-Ya hemos dejado preparada una plantilla con todas las columnas, colores y fórmulas hechas para que no tengas que crearla a mano:
+### Paso 2. Importa tus dos plantillas listas en Google Sheets (3 clics cada una)
+Ya hemos dejado preparadas **dos plantillas listas** para que no tengas que crear nada a mano:
 
-1. Abre el archivo [`docs/plantilla-panel-clientes.xlsx`](./plantilla-panel-clientes.xlsx) en este repositorio y pulsa el botón de **descargar** (icono de flecha hacia abajo / *Download raw file*) para guardarlo en tu ordenador.
-2. Entra en Google Drive → **Nuevo → Hojas de cálculo de Google** y ponle de título **`Panel_Clientes`**.
-3. En el menú superior pulsa **Archivo → Importar → Subir**, selecciona el archivo `plantilla-panel-clientes.xlsx` que acabas de descargar y elige **Reemplazar hoja de cálculo**.
+1. **Hoja maestra (`Panel_Clientes`)**:
+   - Abre [`docs/plantilla-panel-clientes.xlsx`](./plantilla-panel-clientes.xlsx) en este repositorio y pulsa el botón de **descargar** (icono de flecha hacia abajo / *Download raw file*).
+   - Entra en Google Drive → **Nuevo → Hojas de cálculo de Google**, ponle de título **`Panel_Clientes`** y ve a **Archivo → Importar → Subir** → selecciona `plantilla-panel-clientes.xlsx` → **Reemplazar hoja de cálculo**.
+2. **Hoja modelo de entrenamiento (`Plantilla_Bloque_Fuerza`)**:
+   - Abre [`docs/plantilla-entrenamiento-cliente.xlsx`](./plantilla-entrenamiento-cliente.xlsx) en este repositorio y descárgalo igual.
+   - Entra en tu carpeta `01_Plantillas` → **Nuevo → Hojas de cálculo de Google**, ponle de título **`Plantilla_Bloque_Fuerza`** y ve a **Archivo → Importar → Subir** → selecciona `plantilla-entrenamiento-cliente.xlsx` → **Reemplazar hoja de cálculo**.
+   - Esta plantilla ya viene en blanco con las 8 semanas (`S1` a `S8_Descarga`), la pestaña `Resumen` con fórmulas automáticas y las columnas listas para usar. Puedes modificar los ejercicios a tu gusto y duplicarla para cada cliente nuevo.
 
-Verás una tabla con **3 zonas** muy claras:
+En tu hoja maestra **`Panel_Clientes`** verás **3 zonas** muy claras:
 - **Columnas `A` a `F` (cabecera azul oscuro)**: las rellenas **tú** con los datos de cada cliente.
 - **Columnas `G` a `J` (cabecera verde oscuro)**: se rellenan **solas** cada vez que un cliente termina un entreno (cuándo entrenó, qué día hizo, si tiene molestia lumbar y su última nota). **No hace falta tocarlas.**
 - **Columna `K` (cabecera azul medio)**: fabrica **sola** el enlace personal que enviarás por WhatsApp a cada cliente.
