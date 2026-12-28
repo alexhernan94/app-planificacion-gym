@@ -1,23 +1,26 @@
 /**
  * ============================================================================
- * App Planificación Gym — Google Apps Script v3 (Etapa 1: Multi-Cliente Router)
+ * App Planificación Gym — Google Apps Script v3.1 (Router Multi-Cliente + Telemetría)
  * ============================================================================
  * Funciona automáticamente en DOS modos:
  *
  * 1) MODO ROUTER MULTI-CLIENTE (Recomendado para entrenadores):
  *    Crea una pestaña llamada "Panel_Clientes" en la hoja maestra con columnas:
  *    A: clientId | B: nombre | C: token | D: sheetId | E: activo | F: bloqueActual
- *    Cada cliente usa su propio token único y solo accede a su propia hoja.
+ *    Y columnas automáticas de telemetría (rellenadas solas por este script):
+ *    G: ultimoSync | H: ultimaSesion | I: estadoLumbar | J: ultimaNota
+ *    (Columna K libre para la fórmula de Magic Link).
  *
  * 2) MODO DIRECTO (1 hoja personal, reemplazo directo de v2):
  *    Si no existe "Panel_Clientes", valida contra SECRET_TOKEN y usa la hoja activa.
  *
- * Mejoras v3 sobre v2:
+ * Mejoras v3.1:
  *  - Soporta POST para ping, pull, syncRows y syncBatch (el token ya no viaja en la URL).
  *  - Mantiene doGet para retrocompatibilidad con clientes antiguos.
  *  - Clave compuesta "día::ejercicio" para evitar colisiones (ej. Leg Curls en S8_Descarga).
  *  - Escritura en bloque (1 solo setValues por pestaña) + LockService para concurrencia.
  *  - Soporte opcional de Columna H (Nota del cliente) y pestaña "Checkins" (estado lumbar).
+ *  - Telemetría automática en Panel_Clientes (último sync, última sesión, alerta lumbar y última nota).
  */
 
 const SECRET_TOKEN = "CAMBIAR_CLAVE_SECRETA";
@@ -77,6 +80,8 @@ function resolveTargetContext(token) {
           ok: true,
           mode: "router",
           ss: clientSs,
+          panelSheet: panel,
+          panelRow: i + 1,
           client: {
             id: rowClientId || ("cli_" + i),
             name: rowName || "Cliente",
@@ -96,6 +101,8 @@ function resolveTargetContext(token) {
     ok: true,
     mode: "direct",
     ss: hostSs,
+    panelSheet: null,
+    panelRow: null,
     client: {
       id: "direct",
       name: "",
@@ -170,6 +177,107 @@ function writeCheckins(ss, checkinsList) {
     sh.getRange(2, 1, existing.length, 6).setValues(existing);
   }
   return saved;
+}
+
+function formatLumbarLabel(code) {
+  if (code === "ok") return "Bien";
+  if (code === "mild") return "Fatiga leve";
+  if (code === "pain") return "Molestia lumbar";
+  return "";
+}
+
+/**
+ * Calcula el resumen lumbar desde la pestaña Checkins del cliente.
+ * Si detecta 2 o más sesiones seguidas de PIERNA/PULL con molestia lumbar, emite ALERTA.
+ */
+function computeLumbarTelemetry(ss) {
+  const checkins = readCheckins(ss);
+  const keys = Object.keys(checkins);
+  if (keys.length === 0) return "";
+
+  const weekOrder = getWeekSheetNames(ss);
+  const ordered = keys
+    .map(function (k) { return checkins[k]; })
+    .filter(function (c) { return Boolean(c && c.lumbar); });
+
+  if (ordered.length === 0) return "";
+
+  // Ordenar por semana del plan y fecha de actualización
+  ordered.sort(function (a, b) {
+    const wa = weekOrder.indexOf(a.week);
+    const wb = weekOrder.indexOf(b.week);
+    if (wa !== wb) return (wa === -1 ? 999 : wa) - (wb === -1 ? 999 : wb);
+    return String(a.updatedAt || "").localeCompare(String(b.updatedAt || ""));
+  });
+
+  // Calcular racha de molestia lumbar en sesiones PIERNA / PULL (excluyendo descarga)
+  const lowerSessions = ordered.filter(function (c) {
+    return !/descarga/i.test(c.week) && /(PIERNA|PULL)/i.test(c.day);
+  });
+
+  let painStreak = 0;
+  for (let i = lowerSessions.length - 1; i >= 0; i--) {
+    if (lowerSessions[i].lumbar === "pain") painStreak++;
+    else break;
+  }
+
+  if (painStreak >= 2) {
+    return "ALERTA: Molestia lumbar (" + painStreak + " seguidas)";
+  }
+
+  const latest = ordered[ordered.length - 1];
+  return formatLumbarLabel(latest.lumbar);
+}
+
+/**
+ * Actualiza en tiempo real las columnas G:J de la fila del cliente en Panel_Clientes:
+ *   G: ultimoSync | H: ultimaSesion | I: estadoLumbar | J: ultimaNota
+ * No modifica nunca la columna K (reservada para la fórmula de Magic Link).
+ */
+function updatePanelTelemetry(ctx, info) {
+  if (!ctx || ctx.mode !== "router" || !ctx.panelSheet || !ctx.panelRow) return;
+
+  const panel = ctx.panelSheet;
+  const rowIdx = ctx.panelRow;
+
+  // Asegurar encabezados G1:J1 si están vacíos
+  const headerRange = panel.getRange(1, 7, 1, 4);
+  const headers = headerRange.getValues()[0];
+  const defaultHeaders = ["ultimoSync", "ultimaSesion", "estadoLumbar", "ultimaNota"];
+  let headersChanged = false;
+  for (let i = 0; i < 4; i++) {
+    if (!String(headers[i] || "").trim()) {
+      headers[i] = defaultHeaders[i];
+      headersChanged = true;
+    }
+  }
+  if (headersChanged) {
+    headerRange.setValues([headers]);
+  }
+
+  // Leer valores actuales para no borrar datos previos si este sync no trae nota o check-in nuevo
+  const curr = panel.getRange(rowIdx, 7, 1, 4).getValues()[0];
+  const tz = Session.getScriptTimeZone() || "Europe/Madrid";
+  const nowStr = Utilities.formatDate(new Date(), tz, "dd/MM/yyyy HH:mm");
+
+  const nextSession = info && info.lastSession ? info.lastSession : String(curr[1] || "");
+  const computedLumbar = computeLumbarTelemetry(ctx.ss);
+  const nextLumbar = computedLumbar || (info && info.lumbar ? formatLumbarLabel(info.lumbar) : String(curr[2] || ""));
+  const nextNote = info && info.lastNote ? info.lastNote : String(curr[3] || "");
+
+  panel.getRange(rowIdx, 7, 1, 4).setValues([[nowStr, nextSession, nextLumbar, nextNote]]);
+}
+
+function extractLastNoteFromRows(rows) {
+  if (!Array.isArray(rows)) return "";
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const n = String((rows[i] && rows[i].note) || "").trim();
+    if (n) {
+      const ex = String((rows[i] && rows[i].exercise) || "").split(" — ")[0].trim();
+      return ex ? (ex + ": " + n) : n;
+    }
+  }
+  return "";
 }
 
 function handlePull(ctx) {
@@ -389,13 +497,25 @@ function doPost(e) {
       if (action === "syncRows") {
         const sh = ctx.ss.getSheetByName(payload.sheet);
         if (!sh) return jsonOut({ ok: false, error: "No existe la pestaña " + payload.sheet });
-        const res = syncSheetRows(sh, payload.rows || []);
+        const rowsArr = payload.rows || [];
+        const res = syncSheetRows(sh, rowsArr);
+
+        const lastDay = rowsArr.length > 0 && rowsArr[rowsArr.length - 1].day ? rowsArr[rowsArr.length - 1].day : "";
+        const lastSession = lastDay ? (payload.sheet + " — " + lastDay) : String(payload.sheet || "");
+        updatePanelTelemetry(ctx, {
+          lastSession: lastSession,
+          lastNote: extractLastNoteFromRows(rowsArr)
+        });
+
         return jsonOut({ ok: true, version: API_VERSION, updated: res.updated, notFound: res.notFound });
       }
 
       if (action === "syncBatch") {
         const sheetsPayload = payload.sheets || {};
+        const checkinsPayload = payload.checkins || [];
         let totalUpdated = 0;
+        let lastSession = "";
+        let lastNote = "";
         const allNotFound = [];
 
         Object.keys(sheetsPayload).forEach(function (sheetName) {
@@ -404,12 +524,31 @@ function doPost(e) {
             allNotFound.push(sheetName + " (pestaña inexistente)");
             return;
           }
-          const res = syncSheetRows(sh, sheetsPayload[sheetName]);
+          const rowsArr = sheetsPayload[sheetName] || [];
+          const res = syncSheetRows(sh, rowsArr);
           totalUpdated += res.updated;
           res.notFound.forEach(function (nf) { allNotFound.push(sheetName + ": " + nf); });
+
+          if (rowsArr.length > 0) {
+            const d = rowsArr[rowsArr.length - 1].day || "";
+            lastSession = d ? (sheetName + " — " + d) : sheetName;
+            const foundNote = extractLastNoteFromRows(rowsArr);
+            if (foundNote) lastNote = foundNote;
+          }
         });
 
-        const checkinsSaved = writeCheckins(ctx.ss, payload.checkins || []);
+        const checkinsSaved = writeCheckins(ctx.ss, checkinsPayload);
+        if (!lastSession && checkinsPayload.length > 0) {
+          const lc = checkinsPayload[checkinsPayload.length - 1];
+          if (lc.week && lc.day) lastSession = lc.week + " — " + lc.day;
+        }
+
+        updatePanelTelemetry(ctx, {
+          lastSession: lastSession,
+          lastNote: lastNote,
+          lumbar: checkinsPayload.length > 0 ? checkinsPayload[checkinsPayload.length - 1].lumbar : ""
+        });
+
         return jsonOut({
           ok: true,
           version: API_VERSION,
