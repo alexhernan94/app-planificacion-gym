@@ -5,9 +5,10 @@ Aplicación web móvil-first (PWA **100% offline-first** sin dependencias de CDN
 > **Seguridad**: este repositorio es público para alojar la PWA gratis en GitHub Pages. **Nunca** guardes tu URL `/exec` ni tus tokens reales dentro del repositorio. En Etapa 1 cada cliente recibe un **Magic Link** privado (con su token en el fragmento `#`, que nunca llega al servidor).
 
 ## Manuales de uso y plantillas
-- **[Manual del Entrenador](./docs/GUIA_ENTRENADOR.md)**: configuración inicial de `Panel_Clientes`, telemetría automática, Apps Script Router v3.1, alta de clientes con Magic Link y revisión diaria.
+- **[Manual del Entrenador](./docs/GUIA_ENTRENADOR.md)**: paso a paso sin conocimientos técnicos para configurar tu panel, dar de alta clientes y añadir vídeos de YouTube.
 - **[Guía del Cliente](./docs/GUIA_CLIENTE.md)**: guía rápida sin tecnicismos lista para enviar por WhatsApp a tus clientes (instalación en Android/iPhone, uso diario offline y sincronización).
-- **[Plantilla `Panel_Clientes` (.xlsx)](./docs/plantilla-panel-clientes.xlsx)** *(y versión [`.csv`](./docs/plantilla-panel-clientes.csv))*: lista para importar en 3 clics en Google Sheets con fórmula automática de Magic Link y semáforo de alertas lumbares.
+- **[Plantilla `Panel_Clientes` (.xlsx)](./docs/plantilla-panel-clientes.xlsx)** *(y versión [`.csv`](./docs/plantilla-panel-clientes.csv))*: hoja maestra con fórmula automática de enlaces, pestaña `Videos` compartida y semáforo de alertas lumbares.
+- **[Plantilla de Entrenamiento Cliente (.xlsx)](./docs/plantilla-entrenamiento-cliente.xlsx)**: hoja modelo en blanco (`Resumen` con fórmulas + `S1`–`S8_Descarga` + `Videos`) lista para importar en Google Sheets y duplicar por cada cliente.
 
 ---
 
