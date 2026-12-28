@@ -51,6 +51,7 @@ export async function pingBackend() {
     if (data && data.ok) {
       appState.apiVersion = data.version || 3;
       if (data.client) appState.client = { ...appState.client, ...data.client };
+      if (data.branding) appState.branding = { ...appState.branding, ...data.branding };
       saveState();
       return data;
     }
@@ -128,6 +129,9 @@ export async function pullPlanFromBackend() {
     appState.apiVersion = data.version || 2;
     if (data.client) {
       appState.client = { ...appState.client, ...data.client };
+    }
+    if (data.branding) {
+      appState.branding = { ...appState.branding, ...data.branding };
     }
     if (data.checkins && typeof data.checkins === "object") {
       appState.checkins = { ...appState.checkins, ...data.checkins };

@@ -11,6 +11,9 @@ class MockRange {
     this.numRows = numRows;
     this.numCols = numCols;
   }
+  getValue() {
+    return this.getValues()[0][0];
+  }
   getValues() {
     const out = [];
     for (let r = 0; r < this.numRows; r++) {
@@ -287,4 +290,63 @@ test("Pull merges master Videos tab, client Videos override, and Col I videoUrl 
   assert.equal(s1.grid[4][3], 130);
   assert.equal(s1.grid[4][7], "Muy bien");
   assert.equal(s1.grid[4][8], "https://youtu.be/col_i_squat");
+});
+
+test("v3.3 12-column Panel_Clientes writes adherenciaSemana, returns coach branding, and detects sheet format errors", () => {
+  const s1 = new MockSheet("S1", [
+    ["SEMANA 1"],
+    ["Subtitulo"],
+    ["Ejercicio", "Obj Reps", "RPE y Descanso", "Kg", "Reps", "RPE", "Hecho"],
+    ["PIERNA", "", ""],
+    ["Low Bar Squat — Top set", "3–5 reps", "RPE 8, 3'", "", "", "", false],
+    ["Low Bar Squat — Back-off 1", "5–7 reps", "RPE 8, 3'", "", "", "", false],
+    ["Gemelo (opc.) — Serie 1", "10–12 reps", "RPE 9", "", "", "", false]
+  ]);
+  const alexSs = new MockSpreadsheet("Alex", [s1]);
+
+  const panelGrid = [
+    ["clientId", "nombre", "token", "sheetId", "activo", "bloqueActual", "ultimoSync", "ultimaSesion", "adherenciaSemana", "estadoLumbar", "ultimaNota", "magicLink", "", "CONFIGURACIÓN", "VALOR"],
+    ["alex", "Alex", "tok_alex_123", "sheet_alex", true, "Fuerza 8S", "", "", "", "", "", "https://app/#t=tok_alex_123", "", "URL_APP_WEB", "https://app/"],
+    ["", "", "", "", "", "", "", "", "", "", "", "", "", "URL_ROUTER_EXEC", "https://exec"],
+    ["", "", "", "", "", "", "", "", "", "", "", "", "", "PLANTILLA_SHEET_ID", "tpl_123"],
+    ["", "", "", "", "", "", "", "", "", "", "", "", "", "MARCA_ENTRENADOR", "Coach Carlos"],
+    ["", "", "", "", "", "", "", "", "", "", "", "", "", "COLOR_ACENTO", "emerald"]
+  ];
+  const hostSs = new MockSpreadsheet("Panel_Clientes", [new MockSheet("Panel_Clientes", panelGrid)]);
+  const gs = loadAppsScript({ activeSs: hostSs, byId: { sheet_alex: alexSs } });
+
+  const pulled = post(gs, { token: "tok_alex_123", action: "pull" });
+  assert.equal(pulled.ok, true);
+  assert.deepEqual(pulled.branding, { brandName: "Coach Carlos", accent: "emerald" });
+
+  // Marcar 1 de las 2 series obligatorias (la 3ª es opc.) -> 50% (1/2)
+  const syncRes = post(gs, {
+    token: "tok_alex_123",
+    action: "syncBatch",
+    sheets: {
+      S1: [{ day: "PIERNA", exercise: "Low Bar Squat — Top set", kg: 130, reps: 3, rpe: 8, done: true, note: "Sólida" }]
+    },
+    checkins: [{ week: "S1", day: "PIERNA", lumbar: "ok", note: "", updatedAt: "2026-12-28T10:00:00Z" }]
+  });
+  assert.equal(syncRes.ok, true);
+
+  const panel = hostSs.getSheetByName("Panel_Clientes");
+  assert.equal(panel.grid[1][8], "50% (1/2)");       // Col I adherenciaSemana
+  assert.equal(panel.grid[1][9], "Bien");            // Col J estadoLumbar
+  assert.equal(panel.grid[1][10], "Low Bar Squat: Sólida"); // Col K ultimaNota
+  assert.equal(panel.grid[1][11], "https://app/#t=tok_alex_123"); // Col L magicLink intacta
+
+  // Validador de formato detecta Date en Col B y serie duplicada
+  const badSheet = new MockSheet("S1", [
+    ["SEMANA 1"],
+    ["Sub"],
+    ["Ejercicio", "Obj Reps", "RPE"],
+    ["PIERNA", "", ""],
+    ["Squat — Serie 1", new Date(2026, 4, 3), "RPE 8"],
+    ["Squat — Serie 1", "5–7 reps", "RPE 8"]
+  ]);
+  const issues = gs.validateSingleClientSpreadsheet(new MockSpreadsheet("Bad", [badSheet]), "Test");
+  assert.equal(issues.length, 2);
+  assert.match(issues[0], /fecha/i);
+  assert.match(issues[1], /duplicada/i);
 });

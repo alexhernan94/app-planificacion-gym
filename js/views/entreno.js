@@ -19,7 +19,9 @@ import {
   computeProgressionHint,
   getPreviousWeekRow,
   checkLumbarDeloadAlert,
-  resolveExerciseVideoUrl
+  resolveExerciseVideoUrl,
+  detectRowMode,
+  computeDaySessionSummary
 } from "../metrics.js";
 import { getEffectiveSyncUrl, pushCurrentDayRows, scheduleAutoSync } from "../api.js";
 
@@ -147,6 +149,62 @@ function openRpeSheet(origIdx, ctx) {
   backdrop.classList.remove("hidden");
 }
 
+function openFinishSummaryModal(dayObj, ctx) {
+  const sum = computeDaySessionSummary(appState, ui.week, dayObj);
+  const checkin = appState.checkins?.[`${ui.week}::${dayObj.name}`] || {};
+  const lumbarMap = { ok: "Bien", mild: "Fatiga leve", pain: "Molestia lumbar" };
+  const hasSyncUrl = Boolean(getEffectiveSyncUrl());
+
+  const lines = [
+    `Sesión: ${formatShortWeek(ui.week)} — ${stripDayDeload(dayObj.name)}`,
+    `Series objetivo completadas: ${sum.done} / ${sum.total} (${sum.pct}%)`,
+    `Tonelaje movido: ${sum.tonnage.toLocaleString("es-ES")} kg` +
+      (sum.deltaKg !== null ? ` (${sum.deltaKg >= 0 ? "+" : ""}${sum.deltaKg.toLocaleString("es-ES")} kg / ${sum.deltaPct >= 0 ? "+" : ""}${sum.deltaPct}% vs sem. ant.)` : "")
+  ];
+
+  if (checkin.lumbar) {
+    lines.push(`Sensación / lumbar: ${lumbarMap[checkin.lumbar] || checkin.lumbar}`);
+  }
+  if (sum.newPrs.length > 0) {
+    lines.push("");
+    lines.push("Nuevos récords de 1RM hoy:");
+    sum.newPrs.forEach((pr) => {
+      lines.push(`• ${pr.base}: ${fmtNum(pr.kg, 1)}${pr.perSide ? " kg/lado" : " kg"} × ${pr.reps} (1RM est. ${fmtNum(pr.epley, 1)} kg)`);
+    });
+  }
+
+  const summaryText = lines.join("\n");
+  const buttons = [];
+
+  if (hasSyncUrl) {
+    buttons.push({
+      label: "Subir sesión a mi entrenador",
+      className: "btn btn-primary",
+      onClick: async () => {
+        ctx.showToast("Subiendo sesión...");
+        const res = await pushCurrentDayRows();
+        ctx.showToast(res.message);
+      }
+    });
+  }
+
+  buttons.push({
+    label: "Copiar resumen para WhatsApp",
+    className: "btn btn-emerald",
+    onClick: async () => {
+      try {
+        await navigator.clipboard.writeText(summaryText);
+        ctx.showToast("Resumen copiado al portapapeles");
+      } catch (e) {
+        ctx.showToast("No se pudo copiar automáticamente");
+      }
+    }
+  });
+
+  buttons.push({ label: "Cerrar", className: "btn" });
+  ctx.openModal("Resumen del entrenamiento", summaryText, buttons);
+}
+
 export function renderEntreno(container, ctx) {
   const sheetObj = getCurrentSheet();
   const dayObj = getCurrentDay();
@@ -160,7 +218,6 @@ export function renderEntreno(container, ctx) {
   const barEl = document.getElementById("headerProgressFill");
   if (barEl) barEl.style.width = `${pct}%`;
 
-  // Agrupar filas por nombre base antes de " — "
   const groups = [];
   const groupMap = new Map();
   visibleRows.forEach((row) => {
@@ -203,7 +260,7 @@ export function renderEntreno(container, ctx) {
       ${deloadAlert.triggered ? `
         <div class="deload-alert" role="alert">
           <div>
-            <strong>Aviso preventivo de descarga:</strong> llevas ${deloadAlert.streak} sesiones seguidas de Pierna/Pull con molestia lumbar. Según tu plan, valora adelantar <strong>S8_Descarga</strong>.
+            <strong>Aviso preventivo de descarga:</strong> llevas ${deloadAlert.streak} sesiones seguidas de Pierna/Pull con molestia lumbar. Valora comentarlo con tu entrenador o adelantar <strong>S8_Descarga</strong>.
           </div>
           ${appState.sheets["S8_Descarga"] ? `<button type="button" data-action="go-deload" class="btn btn-sm btn-danger" style="flex-shrink:0;">Ir a S8</button>` : ""}
         </div>
@@ -269,8 +326,8 @@ export function renderEntreno(container, ctx) {
     const allDone = group.items.every((it) => it.row.done);
     const isCollapsed = Boolean(ui.collapsedCards[cardKey]);
     const videoUrl = resolveExerciseVideoUrl(appState, group.base, group.items.map((it) => it.row));
+    const allErg = group.items.every(({ row }) => detectRowMode(row) === "erg");
 
-    // Mejor 1RM estimado dentro de la tarjeta
     let bestEpley = NaN;
     let bestRpe = NaN;
     group.items.forEach(({ row }) => {
@@ -284,7 +341,6 @@ export function renderEntreno(container, ctx) {
       }
     });
 
-    // Referencia previa y sugerencia de doble progresión (primera serie / Top set)
     const firstPrev = getPreviousWeekRow(appState, ui.week, dayObj.name, firstRow.exercise);
     const hasAnyPrev = group.items.some(({ row }) => Boolean(getPreviousWeekRow(appState, ui.week, dayObj.name, row.exercise)));
     const hint = computeProgressionHint({
@@ -315,9 +371,11 @@ export function renderEntreno(container, ctx) {
                   <span>Vídeo</span>
                 </a>
               ` : ""}
-              <button type="button" data-action="open-plates" data-weight="${escapeHtml(firstKg)}" data-perside="${perSide ? "1" : "0"}" class="chip-action">
-                Discos
-              </button>
+              ${!allErg ? `
+                <button type="button" data-action="open-plates" data-weight="${escapeHtml(firstKg)}" data-perside="${perSide ? "1" : "0"}" class="chip-action">
+                  Discos
+                </button>
+              ` : ""}
               ${allDone ? `
                 <button type="button" data-action="toggle-card" data-card-key="${escapeHtml(cardKey)}" class="chip-action" aria-label="Plegar o desplegar">
                   ${isCollapsed ? "Ver" : "Plegar"}
@@ -343,15 +401,33 @@ export function renderEntreno(container, ctx) {
 
         ${isCollapsed ? "" : `
           <div>
-            <div class="sets-header">
-              <div>Serie</div>
-              <div>${perSide ? "Kg/lado" : "Kg"}</div>
-              <div>Reps</div>
-              <div>RPE</div>
-              <div>OK</div>
-            </div>
-            ${group.items.map(({ row, origIdx, setLabel }) => {
+            ${allErg ? `
+              <div class="sets-header erg-header">
+                <div>Bloque</div>
+                <div>Marca / Seg</div>
+                <div>RPE</div>
+                <div>OK</div>
+              </div>
+            ` : `
+              <div class="sets-header">
+                <div>Serie</div>
+                <div>${perSide ? "Kg/lado" : "Kg"}</div>
+                <div>Reps</div>
+                <div>RPE</div>
+                <div>OK</div>
+              </div>
+            `}
+            ${group.items.map(({ row, origIdx, setLabel }, itemIdx) => {
+              const rowMode = detectRowMode(row);
               const prevObj = getPreviousWeekRow(appState, ui.week, dayObj.name, row.exercise);
+              const prevInCard = itemIdx > 0 ? group.items[itemIdx - 1] : null;
+              const canRepeatPrevSet = Boolean(
+                prevInCard &&
+                row.kg === "" &&
+                row.reps === "" &&
+                (prevInCard.row.kg !== "" || prevInCard.row.reps !== "")
+              );
+
               const rpeStatus = evaluateRpeStatus(row.rpe, row.rpeRest);
               const rpeCls = [
                 "rpe-btn tabular",
@@ -361,25 +437,34 @@ export function renderEntreno(container, ctx) {
                 rpeStatus === "high" ? "rpe-high" : ""
               ].filter(Boolean).join(" ");
 
+              const isErgRow = allErg || rowMode === "erg";
+              const kgPlaceholder = rowMode === "bodyweight" ? "PC" : "—";
+
               return `
                 <div class="set-row ${row.done ? "done" : ""}" data-row-idx="${origIdx}">
-                  <div class="set-grid">
+                  <div class="${isErgRow ? "erg-grid" : "set-grid"}">
                     <div style="min-width:0;">
                       <div class="set-label">${escapeHtml(setLabel)}</div>
                       ${prevObj
                         ? `<button type="button" data-action="copy-row-prev" data-row-idx="${origIdx}" class="prev-copy-btn tabular" title="Toca para copiar peso y reps">↩ ${escapeHtml(prevObj.text)}</button>`
                         : `<div class="set-sub">${escapeHtml((row.targetReps || "").replace(" reps", ""))}</div>`
                       }
+                      ${canRepeatPrevSet
+                        ? `<button type="button" data-action="repeat-prev-set" data-row-idx="${origIdx}" data-prev-idx="${prevInCard.origIdx}" class="repeat-prev-btn">⇣ = Ant.</button>`
+                        : ""
+                      }
                     </div>
+                    ${!isErgRow ? `
+                      <div>
+                        <input type="text" inputmode="decimal" value="${escapeHtml(row.kg)}" placeholder="${kgPlaceholder}"
+                          aria-label="Kg ${escapeHtml(row.exercise)}"
+                          data-field="kg" data-row-idx="${origIdx}" data-base="${escapeHtml(group.base)}"
+                          class="set-input tabular" />
+                      </div>
+                    ` : ""}
                     <div>
-                      <input type="text" inputmode="decimal" value="${escapeHtml(row.kg)}" placeholder="—"
-                        aria-label="Kg ${escapeHtml(row.exercise)}"
-                        data-field="kg" data-row-idx="${origIdx}" data-base="${escapeHtml(group.base)}"
-                        class="set-input tabular" />
-                    </div>
-                    <div>
-                      <input type="text" inputmode="numeric" value="${escapeHtml(row.reps)}" placeholder="—"
-                        aria-label="Reps ${escapeHtml(row.exercise)}"
+                      <input type="text" inputmode="${isErgRow ? "text" : "numeric"}" value="${escapeHtml(row.reps)}" placeholder="${isErgRow ? '30"' : "—"}"
+                        aria-label="${isErgRow ? "Marca" : "Reps"} ${escapeHtml(row.exercise)}"
                         data-field="reps" data-row-idx="${origIdx}" data-base="${escapeHtml(group.base)}"
                         class="set-input tabular" />
                     </div>
@@ -412,7 +497,18 @@ export function renderEntreno(container, ctx) {
     `;
   });
 
-  html += `</div></div>`;
+  html += `
+      </div>
+
+      <!-- Cierre de sesión -->
+      <div class="finish-day-wrap">
+        <button type="button" data-action="finish-session" class="btn btn-lg btn-emerald">
+          Finalizar sesión y ver resumen
+        </button>
+      </div>
+    </div>
+  `;
+
   container.innerHTML = html;
 
   // --- Eventos delegados SIN perder foco al escribir ---
@@ -432,7 +528,6 @@ export function renderEntreno(container, ctx) {
     markRowDirty(ui.week, dayObj.name, row);
     saveState();
 
-    // Actualización quirúrgica sin destruir el input enfocado
     updateHeaderAndSummary(dayObj);
     const cardEl = inp.closest(".exercise-card");
     updateCard1RmStrip(cardEl, dayObj, inp.dataset.base);
@@ -496,9 +591,14 @@ export function renderEntreno(container, ctx) {
     }
 
     if (action === "sync-day") {
-      ctx.showToast("Subiendo sesión actual a Sheets...");
+      ctx.showToast("Subiendo sesión actual...");
       const res = await pushCurrentDayRows();
       ctx.showToast(res.message);
+      return;
+    }
+
+    if (action === "finish-session") {
+      openFinishSummaryModal(dayObj, ctx);
       return;
     }
 
@@ -516,6 +616,21 @@ export function renderEntreno(container, ctx) {
 
     if (action === "pick-rpe") {
       openRpeSheet(Number(act.dataset.rowIdx), ctx);
+      return;
+    }
+
+    if (action === "repeat-prev-set") {
+      const origIdx = Number(act.dataset.rowIdx);
+      const prevIdx = Number(act.dataset.prevIdx);
+      const row = dayObj.rows[origIdx];
+      const prevRow = dayObj.rows[prevIdx];
+      if (!row || !prevRow) return;
+      row.kg = prevRow.kg;
+      row.reps = prevRow.reps;
+      markRowDirty(ui.week, dayObj.name, row);
+      saveState();
+      ctx.showToast("Copiado de la serie anterior");
+      ctx.render();
       return;
     }
 
@@ -564,7 +679,6 @@ export function renderEntreno(container, ctx) {
       row.done = !row.done;
       markRowDirty(ui.week, dayObj.name, row);
 
-      // Si el usuario tiene activado auto-plegado y se completó todo el ejercicio
       const { base } = splitExerciseName(row.exercise);
       if (row.done && appState.settings.collapseCompleted) {
         const sameGroup = dayObj.rows.filter(

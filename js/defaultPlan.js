@@ -214,6 +214,10 @@ export function buildDefaultPlan() {
       name: "",
       block: "Bloque Fuerza 8S"
     },
+    branding: {
+      brandName: "",
+      accent: "sky"
+    },
     sheetOrder: [...DEFAULT_SHEET_ORDER],
     sheets,
     videos: {},          // { "Low Bar Squat": "https://youtu.be/..." }

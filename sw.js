@@ -1,4 +1,4 @@
-const CACHE_NAME = "fuerza-8s-v3.2.0";
+const CACHE_NAME = "fuerza-8s-v3.3.0";
 
 const APP_SHELL_ASSETS = [
   "./",
@@ -23,7 +23,12 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_ASSETS))
   );
-  self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {

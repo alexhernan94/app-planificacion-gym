@@ -1,9 +1,10 @@
 import { appState, ui, saveState, getDirtyCount, replaceAppState } from "../state.js";
 import { buildDefaultPlan } from "../defaultPlan.js";
-import { escapeHtml, buildMagicLink } from "../utils.js";
+import { escapeHtml } from "../utils.js";
 import {
   DEFAULT_ROUTER_URL,
   getEffectiveSyncUrl,
+  getEffectiveToken,
   pingBackend,
   pullPlanFromBackend,
   pushPendingToBackend
@@ -31,7 +32,7 @@ function exportJSON(ctx) {
     JSON.stringify(safeCopy, null, 2),
     "application/json"
   );
-  ctx.showToast("Copia JSON descargada (sin token por seguridad)");
+  ctx.showToast("Copia JSON descargada (sin clave por seguridad)");
 }
 
 function exportCSV(ctx) {
@@ -55,11 +56,15 @@ function exportCSV(ctx) {
 export function renderSync(container, ctx) {
   const s = appState.settings;
   const dirty = getDirtyCount();
+  const isConfigured = Boolean(getEffectiveSyncUrl() && getEffectiveToken());
+  const showAdvanced = !isConfigured || ui.advancedSyncOpen;
+
   const modeLabel = appState.sourceMode === "sheets"
-    ? `Sincronizada desde Sheets (API v${appState.apiVersion || 2})`
-    : "Plantilla local embebida";
+    ? "Conectada con tu entrenador"
+    : "Plantilla local en tu móvil";
 
   const clientName = appState.client?.name || "";
+  const videosCount = Object.keys(appState.videos || {}).length;
 
   container.innerHTML = `
     <div class="stack-md">
@@ -68,7 +73,7 @@ export function renderSync(container, ctx) {
         <div style="display:flex;align-items:center;justify-content:space-between;">
           <span class="section-label">Estado de sincronización</span>
           <span style="font-size:0.76rem;font-weight:800;color:${navigator.onLine ? "var(--accent-emerald)" : "var(--accent-amber)"};">
-            ${navigator.onLine ? "Online" : "Offline"}
+            ${navigator.onLine ? "Con conexión" : "Sin cobertura (Offline)"}
           </span>
         </div>
 
@@ -82,48 +87,24 @@ export function renderSync(container, ctx) {
           </div>
         ` : ""}
 
-        <div style="font-size:0.78rem;color:var(--text-primary);"><strong>Origen:</strong> ${escapeHtml(modeLabel)}</div>
-        ${Object.keys(appState.videos || {}).length > 0 ? `
-          <div style="font-size:0.78rem;color:var(--text-secondary);"><strong>Vídeos técnicos:</strong> ${Object.keys(appState.videos).length} ejercicios con enlace</div>
+        <div style="font-size:0.78rem;color:var(--text-primary);"><strong>Estado:</strong> ${escapeHtml(modeLabel)}</div>
+        ${videosCount > 0 ? `
+          <div style="font-size:0.78rem;color:var(--text-secondary);"><strong>Vídeos técnicos:</strong> ${videosCount} ejercicios con enlace</div>
         ` : ""}
         <div style="font-size:0.78rem;color:var(--text-secondary);">
           <strong>Pendientes de subir:</strong>
           <span style="font-weight:800;color:${dirty > 0 ? "var(--accent-amber)" : "var(--accent-emerald)"};">${dirty} cambio(s)</span>
         </div>
         <div style="font-size:0.72rem;color:var(--text-muted);">
-          Último Pull: ${escapeHtml(s.lastPull || "Nunca")} · Último Push: ${escapeHtml(s.lastPush || "Nunca")}
+          Última descarga: ${escapeHtml(s.lastPull || "Nunca")} · Última subida: ${escapeHtml(s.lastPush || "Nunca")}
         </div>
       </section>
 
-      <!-- Conexión Google Sheets (v3 Router o v2 directo) -->
+      <!-- Acciones principales de sincronización -->
       <section class="card card-pad stack-sm">
-        <h2 class="card-title">Conexión con Google Sheets</h2>
+        <h2 class="card-title">Sincronizar con tu entrenador</h2>
 
-        <div>
-          <label for="syncUrlInput" style="display:block;font-size:0.74rem;font-weight:700;color:var(--text-secondary);margin-bottom:0.3rem;">
-            URL Web App (/exec) ${DEFAULT_ROUTER_URL ? "(opcional, ya hay Router por defecto)" : ""}
-          </label>
-          <input id="syncUrlInput" type="url" value="${escapeHtml(s.syncUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" />
-        </div>
-
-        <div>
-          <label for="syncTokenInput" style="display:block;font-size:0.74rem;font-weight:700;color:var(--text-secondary);margin-bottom:0.3rem;">
-            Clave de acceso (Token del cliente)
-          </label>
-          <input id="syncTokenInput" type="password" value="${escapeHtml(s.syncToken)}" placeholder="Tu clave secreta" class="field-input" />
-        </div>
-
-        <label class="toggle-row">
-          <span style="font-size:0.78rem;font-weight:600;">Auto-sync al marcar series</span>
-          <input id="toggleAutoSync" type="checkbox" ${s.autoSync ? "checked" : ""} />
-        </label>
-
-        <label class="toggle-row">
-          <span style="font-size:0.78rem;font-weight:600;">Auto-plegar ejercicios completados al 100%</span>
-          <input id="toggleCollapseDone" type="checkbox" ${s.collapseCompleted ? "checked" : ""} />
-        </label>
-
-        <div class="stack-sm" style="padding-top:0.25rem;">
+        <div class="stack-sm">
           <button type="button" data-sync-action="pull" class="btn btn-lg btn-primary">
             Actualizar plan y datos desde Sheets (Pull)
           </button>
@@ -132,41 +113,53 @@ export function renderSync(container, ctx) {
             <button type="button" data-sync-action="ping" class="btn btn-sky-soft">Probar conexión</button>
           </div>
         </div>
+
+        <label class="toggle-row" style="margin-top:0.25rem;">
+          <span style="font-size:0.78rem;font-weight:600;">Subir cambios automáticamente al marcar series</span>
+          <input id="toggleAutoSync" type="checkbox" ${s.autoSync ? "checked" : ""} />
+        </label>
+
+        <label class="toggle-row">
+          <span style="font-size:0.78rem;font-weight:600;">Plegar ejercicios completados al 100%</span>
+          <input id="toggleCollapseDone" type="checkbox" ${s.collapseCompleted ? "checked" : ""} />
+        </label>
       </section>
 
-      <!-- Modo Entrenador: Generador de Magic Link para clientes -->
+      <!-- Ajustes avanzados de conexión (colapsado cuando ya está conectado por enlace) -->
       <section class="card card-pad stack-sm">
-        <button type="button" data-sync-action="toggle-coach" style="display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;">
+        <button type="button" data-sync-action="toggle-advanced" style="display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;">
           <div>
-            <div class="section-label">Modo Entrenador · Etapa 1</div>
-            <div class="card-title" style="margin-top:0.15rem;">Generar Magic Link para un cliente</div>
+            <div class="section-label">Conexión manual</div>
+            <div class="card-title" style="margin-top:0.15rem;">Ajustes avanzados de conexión</div>
           </div>
-          <span style="font-size:0.74rem;font-weight:700;color:var(--accent-sky);">${ui.coachToolsOpen ? "Ocultar" : "Abrir"}</span>
+          <span style="font-size:0.74rem;font-weight:700;color:var(--accent-sky);">${showAdvanced ? "Ocultar" : "Mostrar"}</span>
         </button>
 
-        ${ui.coachToolsOpen ? `
+        ${showAdvanced ? `
           <div class="stack-sm" style="padding-top:0.35rem;border-top:1px solid var(--border-subtle);">
             <p style="margin:0;font-size:0.74rem;color:var(--text-secondary);line-height:1.45;">
-              Crea un enlace directo para enviar por WhatsApp. Al abrirlo, el cliente queda configurado automáticamente sin tocar ajustes (el token viaja en el fragmento <code>#</code> y no llega al servidor).
+              Si abriste el enlace personal de tu entrenador, esto ya se rellena solo y no necesitas tocarlo.
             </p>
             <div>
-              <label for="mlClientName" class="kpi-mini-label" style="display:block;margin-bottom:0.25rem;">Nombre del cliente (opcional)</label>
-              <input id="mlClientName" type="text" placeholder="Ej. Laura" class="field-input" />
+              <label for="syncUrlInput" style="display:block;font-size:0.74rem;font-weight:700;color:var(--text-secondary);margin-bottom:0.3rem;">
+                URL Web App (/exec) ${DEFAULT_ROUTER_URL ? "(opcional)" : ""}
+              </label>
+              <input id="syncUrlInput" type="url" value="${escapeHtml(s.syncUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="field-input" />
             </div>
+
             <div>
-              <label for="mlClientToken" class="kpi-mini-label" style="display:block;margin-bottom:0.25rem;">Token único del cliente (de Panel_Clientes)</label>
-              <input id="mlClientToken" type="text" placeholder="Ej. cli_laura_9f3a2c" value="${escapeHtml(s.syncToken)}" class="field-input" />
+              <label for="syncTokenInput" style="display:block;font-size:0.74rem;font-weight:700;color:var(--text-secondary);margin-bottom:0.3rem;">
+                Clave de acceso personal
+              </label>
+              <input id="syncTokenInput" type="password" value="${escapeHtml(s.syncToken)}" placeholder="Tu clave personal" class="field-input" />
             </div>
-            <button type="button" data-sync-action="copy-magic-link" class="btn btn-lg btn-sky-soft">
-              Copiar Magic Link listo para WhatsApp
-            </button>
           </div>
         ` : ""}
       </section>
 
       <!-- Respaldo local -->
       <section class="card card-pad stack-sm">
-        <h2 class="card-title">Respaldo Local</h2>
+        <h2 class="card-title">Copia de seguridad en tu móvil</h2>
         <div class="segmented-2">
           <button type="button" data-sync-action="export-json" class="btn">Exportar JSON</button>
           <button type="button" data-sync-action="import-json" class="btn">Importar JSON</button>
@@ -203,34 +196,9 @@ export function renderSync(container, ctx) {
     if (!btn) return;
     const action = btn.dataset.syncAction;
 
-    if (action === "toggle-coach") {
-      ui.coachToolsOpen = !ui.coachToolsOpen;
+    if (action === "toggle-advanced") {
+      ui.advancedSyncOpen = !ui.advancedSyncOpen;
       ctx.render();
-      return;
-    }
-
-    if (action === "copy-magic-link") {
-      const url = getEffectiveSyncUrl();
-      const token = (document.getElementById("mlClientToken")?.value || "").trim();
-      const name = (document.getElementById("mlClientName")?.value || "").trim();
-      if (!url || !token) {
-        ctx.showToast("Introduce primero la URL /exec y el token del cliente");
-        return;
-      }
-      const link = buildMagicLink(window.location.href, {
-        syncUrl: url,
-        token,
-        clientName: name,
-        omitUrl: Boolean(DEFAULT_ROUTER_URL && url === DEFAULT_ROUTER_URL)
-      });
-      try {
-        await navigator.clipboard.writeText(link);
-        ctx.showToast("Magic Link copiado al portapapeles");
-      } catch (err) {
-        ctx.openModal("Magic Link del cliente", link, [
-          { label: "Cerrar", className: "btn btn-primary" }
-        ]);
-      }
       return;
     }
 
@@ -240,7 +208,7 @@ export function renderSync(container, ctx) {
         const res = await pingBackend();
         const count = Array.isArray(res.sheets) ? res.sheets.length : 0;
         const who = res.client?.name ? ` · ${res.client.name}` : "";
-        ctx.showToast(`Conexión v${res.version || 2} correcta (${count} pestañas${who})`);
+        ctx.showToast(`Conexión correcta (${count} semanas${who})`);
         ctx.render();
       } catch (err) {
         ctx.showToast(`Error de conexión: ${err.message}`);
@@ -249,7 +217,7 @@ export function renderSync(container, ctx) {
     }
 
     if (action === "push") {
-      ctx.showToast("Subiendo cambios a Sheets...");
+      ctx.showToast("Subiendo cambios...");
       const res = await pushPendingToBackend();
       ctx.showToast(res.message);
       ctx.render();
@@ -258,20 +226,20 @@ export function renderSync(container, ctx) {
 
     if (action === "pull") {
       const runPull = async () => {
-        ctx.showToast("Descargando plan y datos desde Sheets...");
+        ctx.showToast("Descargando plan actualizado...");
         try {
           const info = await pullPlanFromBackend();
-          ctx.showToast(`Plan actualizado (${info.weeksCount} semanas · API v${info.version})`);
+          ctx.showToast(`Plan actualizado (${info.weeksCount} semanas)`);
           ctx.render();
         } catch (err) {
           if (err.code === "APPS_SCRIPT_V1") {
             ctx.openModal(
-              "Apps Script v1 detectado",
-              "Tu hoja usa Apps Script v1. Actualiza Extensiones → Apps Script con el código de apps-script/Code.gs y publica una nueva versión.",
+              "Conector desactualizado",
+              "La hoja usa una versión antigua del conector. Pide a tu entrenador que actualice el script en Google Sheets.",
               [{ label: "Entendido", className: "btn btn-primary" }]
             );
           } else {
-            ctx.showToast(`Error en Pull: ${err.message}`);
+            ctx.showToast(`Error al descargar: ${err.message}`);
           }
         }
       };
@@ -279,10 +247,10 @@ export function renderSync(container, ctx) {
       if (dirty > 0) {
         ctx.openModal(
           "Tienes cambios locales pendientes",
-          `Hay ${dirty} cambio(s) sin subir a Google Sheets. ¿Qué prefieres hacer antes de descargar el plan actualizado?`,
+          `Hay ${dirty} cambio(s) sin subir todavía. ¿Qué prefieres hacer antes de descargar el plan actualizado?`,
           [
             {
-              label: "Subir primero (Push + Pull)",
+              label: "Subir primero (recomendado)",
               className: "btn btn-primary",
               onClick: async () => {
                 const pushed = await pushPendingToBackend();
@@ -291,7 +259,7 @@ export function renderSync(container, ctx) {
               }
             },
             {
-              label: "Sobrescribir desde Sheets (descartar locales)",
+              label: "Descargar igualmente (descartar locales)",
               className: "btn btn-amber",
               onClick: runPull
             },
@@ -314,7 +282,7 @@ export function renderSync(container, ctx) {
     if (action === "reset") {
       ctx.openModal(
         "Reiniciar datos locales",
-        "Se restaurará la plantilla inicial embebida (conservando tu URL y Token de acceso). ¿Continuar?",
+        "Se restaurará la plantilla inicial en tu móvil (conservando tu conexión con tu entrenador). ¿Continuar?",
         [
           {
             label: "Sí, reiniciar",

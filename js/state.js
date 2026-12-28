@@ -27,6 +27,7 @@ function hydrateState(parsed) {
     ...parsed,
     schemaVersion: 3,
     client: { ...base.client, ...(parsed.client || {}) },
+    branding: { ...base.branding, ...(parsed.branding || {}) },
     videos: parsed.videos && typeof parsed.videos === "object" ? parsed.videos : {},
     dirtyRows: parsed.dirtyRows || {},
     dirtyCheckins: parsed.dirtyCheckins || {},
@@ -75,7 +76,7 @@ export const ui = {
   rmKg: "130",
   rmReps: "3",
   rmRpe: "7",
-  coachToolsOpen: false,
+  advancedSyncOpen: false,
   isSyncing: false
 };
 

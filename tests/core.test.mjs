@@ -13,7 +13,11 @@ import {
   calcPlates,
   getPreviousWeekRow,
   checkLumbarDeloadAlert,
-  resolveExerciseVideoUrl
+  resolveExerciseVideoUrl,
+  detectRowMode,
+  detectAllExercises,
+  computeBlockPRs,
+  computeDaySessionSummary
 } from "../js/metrics.js";
 import { buildDefaultPlan } from "../js/defaultPlan.js";
 
@@ -144,4 +148,40 @@ test("checkLumbarDeloadAlert triggers after 2 consecutive pain sessions", () => 
 
   state.checkins["S2::PIERNA"] = { lumbar: "ok" };
   assert.equal(checkLumbarDeloadAlert(state).triggered, false);
+});
+
+test("detectRowMode identifies erg, bodyweight, and weight rows", () => {
+  assert.equal(detectRowMode({ exercise: "Circuito 3 — Air bike", targetReps: '30" (20–25" pico)' }), "erg");
+  assert.equal(detectRowMode({ exercise: "Circuito 1 — Push Up", targetReps: "2–3 vueltas" }), "bodyweight");
+  assert.equal(detectRowMode({ exercise: "Cable Close Grip Pull Up — Top set", targetReps: "6–8 reps" }), "weight");
+  assert.equal(detectRowMode({ exercise: "Low Bar Squat — Top set", targetReps: "3–5 reps" }), "weight");
+});
+
+test("detectAllExercises, computeBlockPRs, and computeDaySessionSummary compute PRs and tonnage deltas", () => {
+  const state = buildDefaultPlan();
+  assert.ok(detectAllExercises(state).length >= 15);
+
+  const s1Squat = state.sheets.S1.days[0].rows.find((r) => r.exercise === "Low Bar Squat — Top set");
+  s1Squat.kg = "130";
+  s1Squat.reps = "3";
+  s1Squat.rpe = "7";
+  s1Squat.done = true;
+
+  const s2Squat = state.sheets.S2.days[0].rows.find((r) => r.exercise === "Low Bar Squat — Top set");
+  s2Squat.kg = "130";
+  s2Squat.reps = "4";
+  s2Squat.rpe = "7.5";
+  s2Squat.done = true;
+
+  const prs = computeBlockPRs(state);
+  const squatPr = prs.find((p) => p.label === "Low Bar Squat");
+  assert.equal(squatPr.week, "S2");
+  assert.equal(squatPr.reps, 4);
+
+  const summary = computeDaySessionSummary(state, "S2", state.sheets.S2.days[0]);
+  assert.equal(summary.tonnage, 520);
+  assert.equal(summary.prevTonnage, 390);
+  assert.equal(summary.deltaKg, 130);
+  assert.equal(summary.newPrs.length, 1);
+  assert.equal(summary.newPrs[0].base, "Low Bar Squat");
 });
