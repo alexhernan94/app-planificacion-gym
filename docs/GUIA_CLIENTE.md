@@ -1,65 +1,67 @@
 # Guía del Cliente — Cómo usar tu App de Entrenamientos
 
-Esta aplicación te permite llevar tu rutina en el móvil, apuntar tus pesos y ver los vídeos técnicos de tu entrenador **incluso cuando no tienes cobertura dentro del gimnasio** *(los datos se guardan offline y los vídeos se abren en YouTube cuando tengas conexión)*. Todo lo que apuntas le llega automáticamente a tu entrenador.
+Esta aplicación te permite llevar tu rutina en el móvil, apuntar tus pesos y ver los vídeos técnicos de tu entrenador **incluso cuando no tienes cobertura dentro del gimnasio** *(los datos se guardan en tu móvil y los vídeos se abren en YouTube cuando tengas conexión)*. Todo lo que apuntas le llega automáticamente a tu entrenador.
 
 ---
 
 ## 1. Cómo empezar (tardas 30 segundos)
 
-1. Abre el **enlace personal** que te ha enviado tu entrenador por WhatsApp:
+1. Abre el **enlace personal** que te ha enviado tu entrenador por WhatsApp (o escanea su **código QR**):
    - Si tienes **Android**, ábrelo con **Google Chrome**.
-   - Si tienes **iPhone**, ábrelo con **Safari**.
-2. Espera 2–3 segundos: verás que la app descarga tu rutina automáticamente. *(No tienes que crear cuenta ni recordar contraseñas).*
-3. **Guárdala en la pantalla de tu móvil como si fuera una app normal** *(muy recomendable para que abra incluso sin internet)*:
+   - Si tienes **iPhone**, ábrelo con **Safari** *(si se abre dentro de WhatsApp, toca el icono de la brújula abajo a la derecha para abrirlo en Safari)*.
+2. Espera 2–3 segundos: la app descarga tu rutina automáticamente. *(No tienes que crear cuenta ni recordar contraseñas).*
+3. **Guárdala en la pantalla de tu móvil como si fuera una app normal**:
    - **En Android (Chrome)**: pulsa los **3 puntitos `⋮`** arriba a la derecha → **Añadir a pantalla de inicio** → **Instalar**.
-   - **En iPhone (Safari)**: pulsa el botón **Compartir** (el cuadradito con la flecha hacia arriba, abajo en el centro) → **Añadir a pantalla de inicio** → **Añadir**.
+   - **En iPhone (Safari)**: pulsa **Compartir** (cuadradito con flecha abajo en el centro) → **Añadir a pantalla de inicio** → **Añadir**.
 
 ---
 
 ## 2. Tu rutina paso a paso en el gimnasio
 
 ### Al llegar al gimnasio
-1. Abre la app desde el icono que acabas de guardar.
-2. Arriba elige la **Semana** (`S1`, `S2`…) y el **Día** (`PIERNA`, `TORSO`, `PULL FB`, `PUSH`…).
-3. Si aparece una caja de **Nota del día**, tócala para leer el calentamiento o los consejos que te dejó tu entrenador.
-4. Marca cómo te encuentras hoy en el bloque **Estado lumbar / sensación** (`Bien`, `Fatiga leve` o `Molestia lumbar`).
-   - *Si marcas molestia lumbar en dos entrenamientos seguidos de Pierna o Pull, la app te mostrará un aviso rojo para comentarlo con tu entrenador y valorar una descarga.*
+1. Abre la app desde el icono de tu pantalla. *(Si alguna vez sale arriba un aviso azul «Hay una nueva versión disponible», pulsa **Actualizar** para tener las últimas mejoras).*
+2. Arriba elige la **Semana** (`S1`, `S2`…) y el **Día** (`PIERNA`, `TORSO`, `MET`, `PULL FB`, `PUSH`…).
+3. Si aparece una caja de **Nota del día**, tócala para leer el calentamiento o los consejos de tu entrenador.
+4. Marca cómo te encuentras hoy en **Estado lumbar / sensación** (`Bien`, `Fatiga leve` o `Molestia lumbar`).
 
 ### En cada ejercicio
-- **Ver cómo se hace el ejercicio (`▶ Vídeo`)**: si tu entrenador ha añadido un vídeo explicativo, verás el botón **`▶ Vídeo`** arriba a la derecha del ejercicio. Al tocarlo se abre directamente en YouTube.
-- **Ver qué hiciste la semana pasada (y copiarlo en 1 toque)**: debajo del nombre de cada serie verás una etiqueta azul como `↩ 130×3 @7,5` (significa: 130 kg, 3 repeticiones, esfuerzo 7,5). Si la tocas —o si pulsas **Copiar Prev** arriba de la tarjeta— te rellena el peso y las repeticiones automáticamente para que solo cambies lo que subas hoy.
-- **Guía de progresión**: encima de las series verás una sugerencia automática (por ejemplo, si hoy te toca intentar 1 repetición más o subir un poco el peso).
-- **Apuntar Kg y Reps**: toca la casilla y escribe el número.
-  - Si ves una etiqueta amarilla que dice **`kg/lado`** (por ejemplo en prensa o multipower), anota **solo los kilos de discos de un lado**, sin sumar el otro lado ni la máquina.
-- **Elegir tu esfuerzo (`RPE`)**: toca la casilla **RPE** y se abrirá un panel rápido abajo con números del `5,5` al `10` *(RPE 10 = no podías hacer ni una más; RPE 8 = te quedaban 2 repeticiones en reserva)*. **Los números en verde son el objetivo que te pidió tu entrenador.**
-- **Terminar la serie (botón `✓`)**: al pulsarlo se pone verde, suma tus kilos al total del día y actualiza la barra de progreso superior.
-- **Dejar un comentario a tu entrenador**: si quieres contarle algo de un ejercicio (*«me tiró un poco el hombro»*, *«la máquina estaba ocupada»*), pulsa el botón **Notas** arriba del día y te aparecerá un campo de texto debajo de cada serie.
-- **¿No sabes qué discos poner?**: pulsa **Discos** en cualquier ejercicio y verás un dibujo exacto de qué discos cargar en cada lado de la barra.
+- **Ver cómo se hace el ejercicio (`▶ Vídeo`)**: si tu entrenador ha añadido un vídeo explicativo, toca **`▶ Vídeo`** arriba a la derecha del ejercicio para abrirlo en YouTube.
+- **Copiar la semana pasada en 1 toque**: toca la etiqueta azul `↩ 130×3 @7,5` (o **Copiar Prev** en la tarjeta) para copiar peso y repeticiones de la semana anterior y ajustar solo lo que cambie hoy.
+- **Repetir la serie anterior en 1 toque**: cuando vas a hacer la Serie 2 o 3 con el mismo peso que la serie anterior, toca **`⇣ = Ant.`** para rellenarla sin volver a teclear.
+- **Guía de progresión**: encima de las series verás si hoy te toca intentar 1 repetición más o subir un poco el peso.
+- **Apuntar Kg y Reps**:
+  - Si ves la etiqueta amarilla **`kg/lado`**, anota **solo los kilos de discos de un lado**.
+  - En ejercicios de peso corporal (*Push Up*, *Pull Up*) el peso es opcional (`PC`), y en ergómetros (*Air bike*, *Skierg*, *Remo*) la app se adapta sola para que no te pida kilos.
+- **Elegir tu esfuerzo (`RPE`)**: toca la casilla **RPE** para elegir del `5,5` al `10`. **Los números en verde son el objetivo que marcó tu entrenador.**
+- **Terminar la serie (botón `✓`)**: se pone verde y suma al progreso del día.
+- **Dejar un comentario a tu entrenador**: pulsa el botón **Notas** arriba del día para escribir comentarios debajo de cualquier serie.
+- **¿No sabes qué discos poner?**: pulsa **Discos** en cualquier ejercicio para ver el dibujo exacto de los discos que tienes que cargar por cada lado.
+
+### Al terminar tu entrenamiento
+- Al final de la pantalla pulsa **Finalizar sesión y ver resumen**: verás tus series completadas, los kilos totales movidos, la comparación respecto a la semana pasada y los **nuevos récords** que hayas batido hoy, con botón directo para subirlo a tu entrenador o copiarlo para WhatsApp.
 
 ---
 
-## 3. Guardar y enviar tus datos a tu entrenador (con o sin cobertura)
+## 3. Guardar y enviar tus datos (con o sin cobertura)
 
-- **Todo se guarda al instante en tu móvil**, aunque estés en un sótano sin cobertura. Nunca pierdes lo que apuntas.
-- Arriba del todo, junto al título, un circulito te indica el estado:
-  - **Verde (`Sheets OK`)**: todo está ya enviado a tu entrenador.
-  - **Amarillo (`Pendiente` u `Offline`)**: tienes datos guardados en el móvil esperando a subirse.
-- **Cómo enviarlo**:
-  - **Opción manual**: al terminar tu entrenamiento (o al salir a la calle con cobertura), pulsa el botón verde **Sync día** arriba, o entra en la pestaña **Sync** y pulsa **Subir cambios (Push)**.
-  - **Opción automática (la más cómoda)**: entra en la pestaña **Sync** (abajo a la derecha) y activa la casilla **Auto-sync al marcar series**. Así la app enviará tus datos sola en segundo plano en cuanto tengas conexión.
+- **Todo se guarda al instante en tu móvil**, aunque no haya cobertura en el gimnasio.
+- Arriba del todo, un circulito te indica el estado:
+  - **Verde (`Sheets OK`)**: todo está enviado a tu entrenador.
+  - **Amarillo (`Pendiente` u `Offline`)**: tienes datos guardados en tu móvil esperando a subirse.
+- **Cómo subirlos**:
+  - Pulsa **Sync día** arriba al terminar, o entra en **Sync** y activa **Subir cambios automáticamente al marcar series** (recomendado: se sube solo en segundo plano cuando tengas conexión).
 
 ---
 
 ## 4. Cuando tu entrenador actualiza tu rutina o te pone un bloque nuevo
 
-Si tu entrenador te avisa por WhatsApp de que te ha cambiado ejercicios o te ha cargado un bloque nuevo:
 1. Abre la pestaña **Sync** (abajo a la derecha).
 2. Pulsa el botón azul grande **Actualizar plan y datos desde Sheets (Pull)**.
-3. Si tenías alguna serie apuntada sin subir, la app te preguntará qué hacer: elige siempre la primera opción (**Subir primero**) para no perder nada.
+3. Si tenías alguna serie apuntada sin subir, elige **Subir primero (recomendado)** para no perder nada.
 
 ---
 
 ## 5. Ver tu progreso y personalizar tus discos
 
-- **Pestaña Progreso** (abajo): puedes ver el porcentaje de series completadas, los kilos totales movidos cada semana, gráficas de tu **fuerza máxima estimada (1RM)** tocando los puntos para ver el detalle, y si estás entrenando al nivel de esfuerzo (RPE) que marca tu plan.
-- **Pestaña Discos** (abajo): muestra el dibujo de la barra con los discos de colores. Si en tu gimnasio faltan ciertos discos (por ejemplo, no hay discos de `25 kg` o de `1,25 kg`), tócalos abajo para desactivarlos y la calculadora se adaptará a los discos que sí tienes.
+- **Pestaña Progreso**: consulta tu adherencia semanal, kilos totales por semana, tus **Mejores marcas del bloque (PRs)** y la gráfica de evolución de fuerza de **cualquier ejercicio** del bloque (tocando los puntos para ver el detalle).
+- **Pestaña Discos**: muestra el dibujo de la barra con los discos de colores. Si en tu gimnasio faltan ciertos discos (por ejemplo, no hay de `25 kg` o `1,25 kg`), tócalos abajo para desactivarlos y la calculadora se adaptará a los discos que sí tienes.

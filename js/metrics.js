@@ -372,3 +372,170 @@ export function resolveExerciseVideoUrl(state, groupBase, rows = []) {
   }
   return "";
 }
+
+/**
+ * Clasifica una fila para adaptar los campos en pantalla:
+ *  - "erg": ergómetros o intervalos por tiempo (Air bike, Skierg, Remo ergómetro, 30")
+ *  - "bodyweight": ejercicios de peso corporal / vueltas (Push Up, Pull Up, Vs, Plancha)
+ *  - "weight": ejercicio normal con carga en Kg
+ */
+export function detectRowMode(row) {
+  const ex = String(row?.exercise || "");
+  const reps = String(row?.targetReps || "");
+  if (/(air\s*bike|skierg|remo\s*erg[oó]metro|erg[oó]metro|carrera|sprint)/i.test(ex) || /^\s*\d+\s*([–-]\s*\d+)?\s*"/.test(reps)) {
+    return "erg";
+  }
+  if (/(push\s*up|pull\s*up|flexiones|dominadas|plancha|plank|\bvs\b|burpee|core\s*anti)/i.test(ex) && !/(cable|polea|m[aá]quina)/i.test(ex)) {
+    return "bodyweight";
+  }
+  return "weight";
+}
+
+/**
+ * Lista todos los ejercicios base únicos del bloque (útil para consultar histórico de accesorios en Progreso).
+ */
+export function detectAllExercises(state) {
+  const found = [];
+  const seen = new Set();
+  (state.sheetOrder || []).forEach((w) => {
+    const sh = state.sheets?.[w];
+    (sh?.days || []).forEach((d) => {
+      (d.rows || []).forEach((r) => {
+        const { base } = splitExerciseName(r.exercise);
+        const norm = normalizeTextKey(base);
+        if (!norm || seen.has(norm)) return;
+        seen.add(norm);
+        found.push({
+          key: `BASE::${base}`,
+          base,
+          label: base,
+          day: stripDayDeload(d.name),
+          perSide: isPerSideExercise(base)
+        });
+      });
+    });
+  });
+  return found;
+}
+
+/**
+ * Calcula los Récords Personales (PRs) del bloque para todos los Top Sets detectados.
+ */
+export function computeBlockPRs(state) {
+  const topSets = detectTopSets(state);
+  const prs = [];
+
+  topSets.forEach((ts) => {
+    let best = null;
+    (state.sheetOrder || []).forEach((w) => {
+      const sh = state.sheets?.[w];
+      if (!sh) return;
+      for (const d of sh.days || []) {
+        const r = (d.rows || []).find((x) => x.exercise === ts.key);
+        if (!r) continue;
+        const kg = parseNum(r.kg);
+        const reps = parseNum(r.reps);
+        const rpe = parseNum(r.rpe);
+        const epley = calcEpley(kg, reps);
+        if (Number.isFinite(epley) && (!best || epley > best.epley)) {
+          best = {
+            label: ts.label,
+            day: ts.day,
+            perSide: ts.perSide,
+            week: w,
+            kg,
+            reps,
+            rpe,
+            epley
+          };
+        }
+      }
+    });
+    if (best) prs.push(best);
+  });
+
+  return prs;
+}
+
+/**
+ * Calcula el resumen de la sesión actual (series, tonelaje, comparativa vs semana previa y nuevos PRs de hoy).
+ */
+export function computeDaySessionSummary(state, weekName, dayObj) {
+  let total = 0;
+  let done = 0;
+  let tonnage = 0;
+  const bestTodayByBase = new Map();
+
+  (dayObj?.rows || []).forEach((r) => {
+    if (!isOptionalRow(r.exercise)) total++;
+    if (r.done) {
+      if (!isOptionalRow(r.exercise)) done++;
+      const k = parseNum(r.kg);
+      const rp = parseNum(r.reps);
+      if (Number.isFinite(k) && Number.isFinite(rp)) {
+        tonnage += k * rp;
+        const { base } = splitExerciseName(r.exercise);
+        const e = calcEpley(k, rp);
+        const prev = bestTodayByBase.get(base);
+        if (Number.isFinite(e) && (!prev || e > prev.epley)) {
+          bestTodayByBase.set(base, { base, kg: k, reps: rp, epley: e, perSide: isPerSideExercise(base) });
+        }
+      }
+    }
+  });
+
+  // Tonelaje semana previa del mismo día
+  const order = state.sheetOrder || [];
+  const wIdx = order.indexOf(weekName);
+  let prevTonnage = 0;
+  if (wIdx > 0) {
+    const prevSheet = state.sheets?.[order[wIdx - 1]];
+    const normDay = stripDayDeload(dayObj?.name || "");
+    const prevDay = (prevSheet?.days || []).find((d) => stripDayDeload(d.name) === normDay);
+    (prevDay?.rows || []).forEach((r) => {
+      if (!r.done) return;
+      const k = parseNum(r.kg);
+      const rp = parseNum(r.reps);
+      if (Number.isFinite(k) && Number.isFinite(rp)) prevTonnage += k * rp;
+    });
+  }
+
+  // PRs batidos hoy frente a semanas anteriores
+  const newPrs = [];
+  if (wIdx > 0) {
+    bestTodayByBase.forEach((today) => {
+      let maxBefore = 0;
+      const targetNorm = normalizeTextKey(today.base);
+      for (let i = 0; i < wIdx; i++) {
+        const sh = state.sheets?.[order[i]];
+        (sh?.days || []).forEach((d) => {
+          (d.rows || []).forEach((r) => {
+            if (!r.done) return;
+            if (normalizeTextKey(splitExerciseName(r.exercise).base) !== targetNorm) return;
+            const e = calcEpley(parseNum(r.kg), parseNum(r.reps));
+            if (Number.isFinite(e) && e > maxBefore) maxBefore = e;
+          });
+        });
+      }
+      if (maxBefore > 0 && today.epley > maxBefore + 0.1) {
+        newPrs.push({ ...today, prevBest: maxBefore });
+      }
+    });
+  }
+
+  const tonRound = Math.round(tonnage);
+  const prevRound = Math.round(prevTonnage);
+  const deltaKg = prevRound > 0 ? tonRound - prevRound : null;
+  const deltaPct = prevRound > 0 ? Math.round(((tonRound - prevRound) / prevRound) * 100) : null;
+
+  return {
+    total,
+    done,
+    pct: total ? Math.round((done / total) * 100) : 0,
+    tonnage: tonRound,
+    prevTonnage: prevRound,
+    deltaKg,
+    deltaPct,
+    newPrs
+  };
+}

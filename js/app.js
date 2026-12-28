@@ -6,7 +6,16 @@ import { renderProgreso } from "./views/progreso.js";
 import { renderDiscos } from "./views/discos.js";
 import { renderSync } from "./views/sync.js";
 
+const ACCENT_PALETTES = {
+  sky: { main: "#38bdf8", strong: "#0ea5e9", soft: "rgba(56, 189, 248, 0.14)" },
+  emerald: { main: "#34d399", strong: "#10b981", soft: "rgba(16, 185, 129, 0.14)" },
+  amber: { main: "#fbbf24", strong: "#f59e0b", soft: "rgba(245, 158, 11, 0.14)" },
+  rose: { main: "#fb7185", strong: "#f43f5e", soft: "rgba(244, 63, 94, 0.15)" },
+  orange: { main: "#fb923c", strong: "#f97316", soft: "rgba(249, 115, 22, 0.15)" }
+};
+
 let toastTimeout = null;
+let waitingWorker = null;
 
 export function showToast(msg) {
   const el = document.getElementById("toast");
@@ -26,6 +35,7 @@ export function openModal(title, msg, buttons) {
 
   titleEl.textContent = title;
   msgEl.textContent = msg;
+  msgEl.style.whiteSpace = "pre-line";
   box.innerHTML = "";
 
   buttons.forEach((b) => {
@@ -43,7 +53,18 @@ export function openModal(title, msg, buttons) {
   modal.classList.remove("hidden");
 }
 
+function applyBranding() {
+  const accentKey = appState.branding?.accent || "sky";
+  const pal = ACCENT_PALETTES[accentKey] || ACCENT_PALETTES.sky;
+  const root = document.documentElement;
+  root.style.setProperty("--accent-sky", pal.main);
+  root.style.setProperty("--accent-sky-strong", pal.strong);
+  root.style.setProperty("--accent-sky-soft", pal.soft);
+}
+
 function updateHeader() {
+  applyBranding();
+
   const badge = document.getElementById("headerSyncBadge");
   const titleEl = document.getElementById("headerTitle");
   const subEl = document.getElementById("headerSubtitle");
@@ -52,9 +73,12 @@ function updateHeader() {
     titleEl.textContent = appState.client?.block || "Bloque Fuerza 8S";
   }
   if (subEl) {
-    subEl.textContent = appState.client?.name
-      ? `Atleta: ${appState.client.name} · PWA Offline`
-      : (appState.sourceMode === "sheets" ? "Sincronizado con Google Sheets" : "Modo offline · Plantilla local");
+    const brand = (appState.branding?.brandName || "").trim();
+    const athlete = (appState.client?.name || "").trim();
+    if (brand && athlete) subEl.textContent = `${brand} · ${athlete}`;
+    else if (brand) subEl.textContent = `${brand} · Planificación Gym`;
+    else if (athlete) subEl.textContent = `Atleta: ${athlete} · PWA Offline`;
+    else subEl.textContent = appState.sourceMode === "sheets" ? "Sincronizado con Google Sheets" : "Modo offline · Plantilla local";
   }
 
   if (!badge) return;
@@ -139,7 +163,7 @@ async function handleMagicLinkBootstrap() {
       showToast(`Plan descargado (${info.weeksCount} semanas)`);
       render();
     } catch (err) {
-      showToast(`Magic Link guardado. Pulsa Pull cuando tengas señal (${err.message})`);
+      showToast(`Enlace guardado. Pulsa Actualizar plan cuando tengas señal (${err.message})`);
     }
   }
 }
@@ -147,6 +171,14 @@ async function handleMagicLinkBootstrap() {
 function bindGlobalUi() {
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  document.getElementById("updateBannerBtn")?.addEventListener("click", () => {
+    if (waitingWorker) {
+      waitingWorker.postMessage({ type: "SKIP_WAITING" });
+    } else {
+      window.location.reload();
+    }
   });
 
   document.getElementById("importFileInput")?.addEventListener("change", (e) => {
@@ -184,10 +216,33 @@ function bindGlobalUi() {
   window.addEventListener("offline", updateHeader);
 }
 
+function showUpdateAvailable(worker) {
+  waitingWorker = worker;
+  document.getElementById("updateBanner")?.classList.remove("hidden");
+}
+
 function registerServiceWorker() {
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  }
+  if (!("serviceWorker" in navigator)) return;
+  let refreshing = false;
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+
+  navigator.serviceWorker.register("./sw.js").then((reg) => {
+    if (reg.waiting) showUpdateAvailable(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const installing = reg.installing;
+      if (!installing) return;
+      installing.addEventListener("statechange", () => {
+        if (installing.state === "installed" && navigator.serviceWorker.controller) {
+          showUpdateAvailable(installing);
+        }
+      });
+    });
+  }).catch(() => {});
 }
 
 async function boot() {

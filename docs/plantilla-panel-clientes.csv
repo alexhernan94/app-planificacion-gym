@@ -1,2 +1,2 @@
-clientId,nombre,token,sheetId,activo,bloqueActual,ultimoSync,ultimaSesion,estadoLumbar,ultimaNota,magicLink
-ejemplo_alex,Alex,cli_alex_CAMBIAR_TOKEN_LARGO,PEGAR_SHEET_ID_DEL_CLIENTE,TRUE,Bloque Fuerza 8S,,,,,""
+clientId,nombre,token,sheetId,activo,bloqueActual,ultimoSync,ultimaSesion,adherenciaSemana,estadoLumbar,ultimaNota,magicLink
+ejemplo_alex,Alex,alex-2026-CAMBIAR,PEGAR_SHEET_ID_DEL_CLIENTE,TRUE,Bloque Fuerza 8S,,,,,," "
