@@ -4,6 +4,10 @@ Aplicación web móvil-first (PWA **100% offline-first** sin dependencias de CDN
 
 > **Seguridad**: este repositorio es público para alojar la PWA gratis en GitHub Pages. **Nunca** guardes tu URL `/exec` ni tus tokens reales dentro del repositorio. En Etapa 1 cada cliente recibe un **Magic Link** privado (con su token en el fragmento `#`, que nunca llega al servidor).
 
+## Manuales de uso
+- **[Manual del Entrenador](./docs/GUIA_ENTRENADOR.md)**: configuración inicial de `Panel_Clientes`, despliegue único del Apps Script Router v3, alta de clientes con Magic Link y revisión diaria.
+- **[Guía del Cliente](./docs/GUIA_CLIENTE.md)**: guía rápida sin tecnicismos lista para enviar por WhatsApp a tus clientes (instalación en Android/iPhone, uso diario offline y sincronización).
+
 ---
 
 ## Arquitectura (Etapa 1)
