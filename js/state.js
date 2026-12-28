@@ -12,11 +12,12 @@ function hydrateState(parsed) {
     return base;
   }
 
-  // Asegurar campo note en filas antiguas migradas de v2
+  // Asegurar campos note y videoUrl en filas antiguas migradas
   Object.values(parsed.sheets).forEach((sh) => {
     (sh?.days || []).forEach((d) => {
       (d.rows || []).forEach((r) => {
         if (r.note === undefined) r.note = "";
+        if (r.videoUrl === undefined) r.videoUrl = "";
       });
     });
   });
@@ -26,6 +27,7 @@ function hydrateState(parsed) {
     ...parsed,
     schemaVersion: 3,
     client: { ...base.client, ...(parsed.client || {}) },
+    videos: parsed.videos && typeof parsed.videos === "object" ? parsed.videos : {},
     dirtyRows: parsed.dirtyRows || {},
     dirtyCheckins: parsed.dirtyCheckins || {},
     checkins: parsed.checkins || {},

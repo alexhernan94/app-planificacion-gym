@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { escapeHtml, parseMagicLink, buildMagicLink } from "../js/utils.js";
+import { escapeHtml, parseMagicLink, buildMagicLink, sanitizeVideoUrl } from "../js/utils.js";
 import {
   calcEpley,
   calcEpleyRpe,
@@ -12,12 +12,44 @@ import {
   computeProgressionHint,
   calcPlates,
   getPreviousWeekRow,
-  checkLumbarDeloadAlert
+  checkLumbarDeloadAlert,
+  resolveExerciseVideoUrl
 } from "../js/metrics.js";
 import { buildDefaultPlan } from "../js/defaultPlan.js";
 
 test("escapeHtml neutralizes HTML special chars", () => {
   assert.equal(escapeHtml('<script>"a\'&b</script>'), "&lt;script&gt;&quot;a&#39;&amp;b&lt;/script&gt;");
+});
+
+test("sanitizeVideoUrl allows http/https and rejects javascript/invalid URLs", () => {
+  assert.equal(sanitizeVideoUrl("https://youtu.be/abc123"), "https://youtu.be/abc123");
+  assert.equal(sanitizeVideoUrl("https://www.youtube.com/shorts/xyz"), "https://www.youtube.com/shorts/xyz");
+  assert.equal(sanitizeVideoUrl("javascript:alert(1)"), "");
+  assert.equal(sanitizeVideoUrl("not a url"), "");
+});
+
+test("resolveExerciseVideoUrl prioritizes Col I override over Videos library with normalized matching", () => {
+  const state = {
+    videos: {
+      "Low Bar Squat": "https://youtu.be/squat_lib",
+      "Leg Press": "https://youtu.be/legpress_lib"
+    }
+  };
+
+  // Coincidencia exacta
+  assert.equal(resolveExerciseVideoUrl(state, "Low Bar Squat", [{}]), "https://youtu.be/squat_lib");
+
+  // Coincidencia normalizada (ignora (kg/lado) y mayúsculas)
+  assert.equal(resolveExerciseVideoUrl(state, "leg press (kg/lado)", [{}]), "https://youtu.be/legpress_lib");
+
+  // Prioridad de Columna I sobre la pestaña Videos
+  assert.equal(
+    resolveExerciseVideoUrl(state, "Low Bar Squat", [{ videoUrl: "https://youtu.be/custom_override" }]),
+    "https://youtu.be/custom_override"
+  );
+
+  // Sin enlace
+  assert.equal(resolveExerciseVideoUrl(state, "PecDec", [{}]), "");
 });
 
 test("Magic Link build & parse roundtrip via hash fragment", () => {
@@ -37,7 +69,6 @@ test("Magic Link build & parse roundtrip via hash fragment", () => {
 test("calcEpley and calcEpleyRpe match expected formulas", () => {
   assert.equal(Math.round(calcEpley(130, 3) * 10) / 10, 143.0);
   assert.equal(calcEpley(100, 1), 100);
-  // 130 x 3 @ RPE 6 -> RIR 4 -> eff reps = 7 -> 130 * (1 + 7/30) = 160.33
   assert.equal(Math.round(calcEpleyRpe(130, 3, 6) * 10) / 10, 160.3);
 });
 
@@ -81,7 +112,6 @@ test("calcPlates respects custom gym plate inventory", () => {
   assert.deepEqual(full.list, [25, 25, 5]);
   assert.equal(full.remainder, 0);
 
-  // Gimnasio sin discos de 25 kg
   const no25 = calcPlates(130, "bar", [20, 15, 10, 5, 2.5, 1.25]);
   assert.deepEqual(no25.list, [20, 20, 15]);
   assert.equal(no25.remainder, 0);
@@ -98,7 +128,6 @@ test("getPreviousWeekRow matches exact and normalized exercise names", () => {
   const exact = getPreviousWeekRow(state, "S2", "PIERNA", "Leg Press (kg/lado) — Serie 1");
   assert.equal(exact.text, "90×8 @6");
 
-  // Fallback si se quitó la etiqueta (kg/lado)
   const norm = getPreviousWeekRow(state, "S2", "PIERNA", "Leg Press — Serie 1");
   assert.equal(norm.text, "90×8 @6");
 });

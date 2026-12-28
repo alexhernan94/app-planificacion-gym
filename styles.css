@@ -692,8 +692,11 @@ button:active {
   gap: 0.25rem;
 }
 
-.chip-action.timer-chip {
-  color: var(--accent-sky);
+.chip-action.video-chip {
+  text-decoration: none;
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.36);
+  color: #fda4af;
 }
 
 /* Sugerencia de doble progresión */
@@ -1153,117 +1156,6 @@ button:active {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-}
-
-/* ==========================================================================
-   Cronómetro Flotante
-   ========================================================================== */
-
-.timer-bar {
-  position: fixed;
-  left: 0.75rem;
-  right: 0.75rem;
-  bottom: calc(4.75rem + var(--safe-bottom));
-  z-index: 40;
-  max-width: var(--max-width);
-  margin: 0 auto;
-  background: rgba(15, 23, 42, 0.96);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(56, 189, 248, 0.42);
-  border-radius: 18px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
-  padding: 0.75rem 0.85rem;
-}
-
-.timer-bar.finished {
-  border-color: var(--accent-emerald);
-  animation: timerPulse 0.7s ease-in-out 3;
-}
-
-@keyframes timerPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
-  50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
-}
-
-.timer-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.timer-label {
-  font-size: 0.66rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--accent-sky);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.timer-next {
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.timer-clock {
-  font-size: 1.65rem;
-  font-weight: 800;
-  line-height: 1.1;
-  color: #fff;
-}
-
-.timer-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-shrink: 0;
-}
-
-.timer-btn {
-  height: 36px;
-  padding: 0 0.6rem;
-  border-radius: 10px;
-  background: var(--bg-surface-2);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
-  font-size: 0.72rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.timer-btn.primary {
-  background: var(--accent-sky);
-  border-color: var(--accent-sky);
-  color: #05131f;
-}
-
-.timer-btn.icon-only {
-  width: 36px;
-  padding: 0;
-}
-
-.timer-progress {
-  margin-top: 0.55rem;
-  height: 5px;
-  border-radius: 99px;
-  background: var(--bg-surface-2);
-  overflow: hidden;
-}
-
-.timer-progress-bar {
-  height: 100%;
-  background: var(--accent-sky);
-  width: 100%;
-  transition: width 0.2s linear;
 }
 
 /* ==========================================================================

@@ -26,7 +26,8 @@
 const SECRET_TOKEN = "CAMBIAR_CLAVE_SECRETA";
 const CLIENTS_SHEET_NAME = "Panel_Clientes";
 const CHECKINS_SHEET_NAME = "Checkins";
-const IGNORE_SHEETS = ["Resumen", CLIENTS_SHEET_NAME, CHECKINS_SHEET_NAME];
+const VIDEOS_SHEET_NAME = "Videos";
+const IGNORE_SHEETS = ["Resumen", CLIENTS_SHEET_NAME, CHECKINS_SHEET_NAME, VIDEOS_SHEET_NAME];
 const API_VERSION = 3;
 
 function jsonOut(obj) {
@@ -79,6 +80,7 @@ function resolveTargetContext(token) {
         return {
           ok: true,
           mode: "router",
+          hostSs: hostSs,
           ss: clientSs,
           panelSheet: panel,
           panelRow: i + 1,
@@ -100,6 +102,7 @@ function resolveTargetContext(token) {
   return {
     ok: true,
     mode: "direct",
+    hostSs: hostSs,
     ss: hostSs,
     panelSheet: null,
     panelRow: null,
@@ -280,10 +283,39 @@ function extractLastNoteFromRows(rows) {
   return "";
 }
 
+function readVideosMap(ss) {
+  if (!ss) return {};
+  const sh = ss.getSheetByName(VIDEOS_SHEET_NAME);
+  if (!sh) return {};
+  const lastRow = sh.getLastRow();
+  if (lastRow < 1) return {};
+  const values = sh.getRange(1, 1, lastRow, 2).getValues();
+  const map = {};
+  for (let i = 0; i < values.length; i++) {
+    const ex = String(values[i][0] || "").trim();
+    const url = String(values[i][1] || "").trim();
+    if (!ex || !url) continue;
+    if (i === 0 && /^ejercicio$/i.test(ex)) continue;
+    if (!/^https?:\/\//i.test(url)) continue;
+    map[ex] = url;
+  }
+  return map;
+}
+
 function handlePull(ctx) {
   const ss = ctx.ss;
   const sheetOrder = getWeekSheetNames(ss);
   const sheets = {};
+
+  // Biblioteca de vídeos: primero pestaña "Videos" de la hoja maestra (compartida),
+  // luego sobrescrita por la pestaña "Videos" propia del cliente si existe.
+  const videos = {};
+  if (ctx.mode === "router" && ctx.hostSs && ctx.hostSs !== ss) {
+    const masterVideos = readVideosMap(ctx.hostSs);
+    Object.keys(masterVideos).forEach(function (k) { videos[k] = masterVideos[k]; });
+  }
+  const clientVideos = readVideosMap(ss);
+  Object.keys(clientVideos).forEach(function (k) { videos[k] = clientVideos[k]; });
 
   sheetOrder.forEach(function (name) {
     const sh = ss.getSheetByName(name);
@@ -323,7 +355,8 @@ function handlePull(ctx) {
           reps: values[i][4] !== undefined ? values[i][4] : "",
           rpe: values[i][5] !== undefined ? values[i][5] : "",
           done: Boolean(values[i][6]),
-          note: values[i][7] !== undefined ? String(values[i][7] || "").trim() : ""
+          note: values[i][7] !== undefined ? String(values[i][7] || "").trim() : "",
+          videoUrl: values[i][8] !== undefined ? String(values[i][8] || "").trim() : ""
         });
       }
     }
@@ -337,6 +370,7 @@ function handlePull(ctx) {
     client: ctx.client,
     sheetOrder: sheetOrder,
     sheets: sheets,
+    videos: videos,
     checkins: readCheckins(ss)
   });
 }

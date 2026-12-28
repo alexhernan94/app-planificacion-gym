@@ -14,16 +14,14 @@ import {
   splitExerciseName,
   isOptionalRow,
   isPerSideExercise,
-  parseRestSeconds,
-  formatRestChip,
   parseRpeRange,
   evaluateRpeStatus,
   computeProgressionHint,
   getPreviousWeekRow,
-  checkLumbarDeloadAlert
+  checkLumbarDeloadAlert,
+  resolveExerciseVideoUrl
 } from "../metrics.js";
 import { getEffectiveSyncUrl, pushCurrentDayRows, scheduleAutoSync } from "../api.js";
-import { startTimer } from "../timer.js";
 
 const RPE_CHOICES = [5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 
@@ -267,10 +265,10 @@ export function renderEntreno(container, ctx) {
   groups.forEach((group, gIdx) => {
     const perSide = isPerSideExercise(group.base);
     const firstRow = group.items[0].row;
-    const defaultRest = parseRestSeconds(firstRow.rpeRest);
     const cardKey = `${ui.week}::${dayObj.name}::${group.base}`;
     const allDone = group.items.every((it) => it.row.done);
     const isCollapsed = Boolean(ui.collapsedCards[cardKey]);
+    const videoUrl = resolveExerciseVideoUrl(appState, group.base, group.items.map((it) => it.row));
 
     // Mejor 1RM estimado dentro de la tarjeta
     let bestEpley = NaN;
@@ -311,11 +309,14 @@ export function renderEntreno(container, ctx) {
               <p class="exercise-meta">${escapeHtml(firstRow.targetReps || "")}${firstRow.rpeRest ? ` · ${escapeHtml(firstRow.rpeRest)}` : ""}</p>
             </div>
             <div class="exercise-head-actions">
+              ${videoUrl ? `
+                <a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer" class="chip-action video-chip" aria-label="Ver vídeo técnico de ${escapeHtml(group.base)}">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                  <span>Vídeo</span>
+                </a>
+              ` : ""}
               <button type="button" data-action="open-plates" data-weight="${escapeHtml(firstKg)}" data-perside="${perSide ? "1" : "0"}" class="chip-action">
                 Discos
-              </button>
-              <button type="button" data-action="start-timer" data-rest="${defaultRest}" data-label="${escapeHtml(group.base)}" class="chip-action timer-chip tabular">
-                ${escapeHtml(formatRestChip(defaultRest))}
               </button>
               ${allDone ? `
                 <button type="button" data-action="toggle-card" data-card-key="${escapeHtml(cardKey)}" class="chip-action" aria-label="Plegar o desplegar">
@@ -351,7 +352,6 @@ export function renderEntreno(container, ctx) {
             </div>
             ${group.items.map(({ row, origIdx, setLabel }) => {
               const prevObj = getPreviousWeekRow(appState, ui.week, dayObj.name, row.exercise);
-              const restSec = parseRestSeconds(row.rpeRest);
               const rpeStatus = evaluateRpeStatus(row.rpe, row.rpeRest);
               const rpeCls = [
                 "rpe-btn tabular",
@@ -389,7 +389,7 @@ export function renderEntreno(container, ctx) {
                       </button>
                     </div>
                     <div style="display:flex;justify-content:center;">
-                      <button type="button" data-action="toggle-done" data-row-idx="${origIdx}" data-rest="${restSec}"
+                      <button type="button" data-action="toggle-done" data-row-idx="${origIdx}"
                         aria-label="Marcar serie hecha"
                         class="done-btn ${row.done ? "checked" : ""}">
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
@@ -514,11 +514,6 @@ export function renderEntreno(container, ctx) {
       return;
     }
 
-    if (action === "start-timer") {
-      startTimer(Number(act.dataset.rest) || 120, act.dataset.label || "Descanso");
-      return;
-    }
-
     if (action === "pick-rpe") {
       openRpeSheet(Number(act.dataset.rowIdx), ctx);
       return;
@@ -563,7 +558,6 @@ export function renderEntreno(container, ctx) {
 
     if (action === "toggle-done") {
       const origIdx = Number(act.dataset.rowIdx);
-      const restSec = Number(act.dataset.rest) || 120;
       const row = dayObj.rows[origIdx];
       if (!row) return;
 
@@ -582,9 +576,6 @@ export function renderEntreno(container, ctx) {
       }
 
       saveState();
-      if (row.done && appState.settings.autoTimer) {
-        startTimer(restSec, base, origIdx);
-      }
       if (row.done && appState.settings.autoSync) {
         scheduleAutoSync();
       }

@@ -1,6 +1,6 @@
 # Guía del Cliente — Cómo usar tu App de Entrenamientos
 
-Esta aplicación te permite llevar tu rutina en el móvil, apuntar tus pesos y controlar tus descansos **incluso cuando no tienes cobertura dentro del gimnasio**. Todo lo que apuntas le llega automáticamente a tu entrenador.
+Esta aplicación te permite llevar tu rutina en el móvil, apuntar tus pesos y ver los vídeos técnicos de tu entrenador **incluso cuando no tienes cobertura dentro del gimnasio** *(los datos se guardan offline y los vídeos se abren en YouTube cuando tengas conexión)*. Todo lo que apuntas le llega automáticamente a tu entrenador.
 
 ---
 
@@ -26,13 +26,13 @@ Esta aplicación te permite llevar tu rutina en el móvil, apuntar tus pesos y c
    - *Si marcas molestia lumbar en dos entrenamientos seguidos de Pierna o Pull, la app te mostrará un aviso rojo para comentarlo con tu entrenador y valorar una descarga.*
 
 ### En cada ejercicio
+- **Ver cómo se hace el ejercicio (`▶ Vídeo`)**: si tu entrenador ha añadido un vídeo explicativo, verás el botón **`▶ Vídeo`** arriba a la derecha del ejercicio. Al tocarlo se abre directamente en YouTube.
 - **Ver qué hiciste la semana pasada (y copiarlo en 1 toque)**: debajo del nombre de cada serie verás una etiqueta azul como `↩ 130×3 @7,5` (significa: 130 kg, 3 repeticiones, esfuerzo 7,5). Si la tocas —o si pulsas **Copiar Prev** arriba de la tarjeta— te rellena el peso y las repeticiones automáticamente para que solo cambies lo que subas hoy.
 - **Guía de progresión**: encima de las series verás una sugerencia automática (por ejemplo, si hoy te toca intentar 1 repetición más o subir un poco el peso).
 - **Apuntar Kg y Reps**: toca la casilla y escribe el número.
   - Si ves una etiqueta amarilla que dice **`kg/lado`** (por ejemplo en prensa o multipower), anota **solo los kilos de discos de un lado**, sin sumar el otro lado ni la máquina.
 - **Elegir tu esfuerzo (`RPE`)**: toca la casilla **RPE** y se abrirá un panel rápido abajo con números del `5,5` al `10` *(RPE 10 = no podías hacer ni una más; RPE 8 = te quedaban 2 repeticiones en reserva)*. **Los números en verde son el objetivo que te pidió tu entrenador.**
-- **Terminar la serie (botón `✓`)**: al pulsarlo se pone verde, suma tus kilos al total del día y **arranca solo el cronómetro de descanso** (con el tiempo exacto de tu rutina).
-  - El cronómetro sigue contando aunque bloquees la pantalla, pita/vibra al acabar y te muestra qué serie te toca a continuación.
+- **Terminar la serie (botón `✓`)**: al pulsarlo se pone verde, suma tus kilos al total del día y actualiza la barra de progreso superior.
 - **Dejar un comentario a tu entrenador**: si quieres contarle algo de un ejercicio (*«me tiró un poco el hombro»*, *«la máquina estaba ocupada»*), pulsa el botón **Notas** arriba del día y te aparecerá un campo de texto debajo de cada serie.
 - **¿No sabes qué discos poner?**: pulsa **Discos** en cualquier ejercicio y verás un dibujo exacto de qué discos cargar en cada lado de la barra.
 

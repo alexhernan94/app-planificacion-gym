@@ -1,7 +1,6 @@
 import { appState, ui, saveState, onStateChange, getDirtyCount, replaceAppState } from "./state.js";
 import { parseNum, parseMagicLink } from "./utils.js";
 import { getEffectiveSyncUrl, pullPlanFromBackend, pushPendingToBackend } from "./api.js";
-import { initTimer, startTimer, adjustTimer, resetTimer, toggleTimerPause, closeTimer } from "./timer.js";
 import { renderEntreno } from "./views/entreno.js";
 import { renderProgreso } from "./views/progreso.js";
 import { renderDiscos } from "./views/discos.js";
@@ -128,7 +127,6 @@ async function handleMagicLinkBootstrap() {
   if (linkData.clientName) appState.client.name = linkData.clientName;
   saveState();
 
-  // Limpiar token de la barra de direcciones por privacidad
   try {
     const cleanUrl = window.location.pathname;
     window.history.replaceState({}, document.title, cleanUrl);
@@ -147,24 +145,10 @@ async function handleMagicLinkBootstrap() {
 }
 
 function bindGlobalUi() {
-  // Navegación inferior
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
-  // Controles de la barra flotante del temporizador
-  document.getElementById("timerMinusBtn")?.addEventListener("click", () => adjustTimer(-15));
-  document.getElementById("timerPlusBtn")?.addEventListener("click", () => adjustTimer(30));
-  document.getElementById("timerPauseBtn")?.addEventListener("click", toggleTimerPause);
-  document.getElementById("timerResetBtn")?.addEventListener("click", resetTimer);
-  document.getElementById("timerCloseBtn")?.addEventListener("click", closeTimer);
-  document.querySelectorAll("[data-timer-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      startTimer(Number(btn.dataset.timerPreset), btn.dataset.timerLabel || "Descanso");
-    });
-  });
-
-  // Importación de copia JSON
   document.getElementById("importFileInput")?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -173,7 +157,6 @@ function bindGlobalUi() {
       try {
         const parsed = JSON.parse(reader.result);
         if (!Array.isArray(parsed.sheetOrder) || !parsed.sheets) throw new Error("Formato no válido");
-        // Conservar credenciales actuales si el backup venía sin token
         const prevUrl = appState.settings.syncUrl;
         const prevToken = appState.settings.syncToken;
         replaceAppState(parsed);
@@ -190,7 +173,6 @@ function bindGlobalUi() {
     e.target.value = "";
   });
 
-  // Re-sincronización al recuperar cobertura
   window.addEventListener("online", () => {
     updateHeader();
     if (appState.settings.autoSync && getDirtyCount() > 0) {
@@ -210,7 +192,6 @@ function registerServiceWorker() {
 
 async function boot() {
   onStateChange(updateHeader);
-  initTimer(showToast);
   bindGlobalUi();
   registerServiceWorker();
   render();

@@ -1,4 +1,4 @@
-import { parseNum, fmtNum, stripDayDeload } from "./utils.js";
+import { parseNum, fmtNum, stripDayDeload, sanitizeVideoUrl } from "./utils.js";
 
 export const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 
@@ -340,4 +340,35 @@ export function checkLumbarDeloadAlert(state) {
     triggered: streak >= 2,
     streak
   };
+}
+
+/**
+ * Resuelve el enlace de vídeo de YouTube para un ejercicio con esta prioridad:
+ *  1) Enlace directo en Columna I de alguna de sus series en la semana actual.
+ *  2) Biblioteca de pestaña "Videos" (coincidencia exacta o normalizada sin acentos/(kg/lado)).
+ */
+export function resolveExerciseVideoUrl(state, groupBase, rows = []) {
+  for (const r of rows) {
+    const direct = sanitizeVideoUrl(r?.videoUrl);
+    if (direct) return direct;
+  }
+
+  const videos = state?.videos;
+  if (!videos || typeof videos !== "object") return "";
+
+  if (videos[groupBase]) {
+    const exact = sanitizeVideoUrl(videos[groupBase]);
+    if (exact) return exact;
+  }
+
+  const targetNorm = normalizeTextKey(groupBase);
+  if (!targetNorm) return "";
+
+  for (const [key, url] of Object.entries(videos)) {
+    if (normalizeTextKey(key) === targetNorm) {
+      const clean = sanitizeVideoUrl(url);
+      if (clean) return clean;
+    }
+  }
+  return "";
 }

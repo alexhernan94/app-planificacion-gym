@@ -129,22 +129,34 @@ Puedes editar ejercicios, series, pesos o notas en cualquier momento en la hoja 
    - **Columna A**: nombre del ejercicio + espacio + guion largo (`—`) + nombre de la serie.
      Ejemplo: `Low Bar Squat — Top set` o `Leg Press (kg/lado) — Serie 1`.
    - **Columna B**: repeticiones objetivo **escribiendo siempre la palabra `reps`** (ej. `3–5 reps`, `8–12 reps`). *Truco: si escribes solo `3-5`, Google Sheets a veces cree que es la fecha «3 de mayo».*
-   - **Columna C**: esfuerzo objetivo y tiempo de descanso (ej. `RPE 8–9 (RIR 1–2), 3–4'`). La app lee el tiempo de descanso de aquí para poner el cronómetro automático al cliente.
+   - **Columna C**: esfuerzo objetivo y tiempo de descanso recomendado (ej. `RPE 8–9 (RIR 1–2), 3–4'`).
 5. **Tres etiquetas útiles que la app entiende sola** si las escribes en la Columna A:
    - **`(kg/lado)`**: le avisa al cliente con una etiqueta amarilla que anote solo el peso de un lado (ideal para prensa, multipower o remo en barra) y ajusta su calculadora de discos.
    - **`(opc.)`**: marca la serie como opcional para que el cliente pueda ocultarla si va justo de tiempo.
    - **`Top set`**: mete ese ejercicio automáticamente en las gráficas de evolución de fuerza del cliente.
 
-> Cuando hagas un cambio en la hoja de un cliente, simplemente avísale por WhatsApp: *«Te he actualizado la rutina, entra en Sync y dale al botón azul de Actualizar plan»*.
+### 3. Cómo añadir vídeos de YouTube a los ejercicios (gratis)
+Para que a tus clientes les aparezca un botón rojo **`▶ Vídeo`** en cada ejercicio (que abre tu explicación directamente en YouTube —incluso si el vídeo está en modo **Oculto** para que solo lo vean quienes tienen el enlace—):
 
-### 3. Qué verás dentro de la hoja individual del cliente
+- **Forma más rápida (1 vez para todos tus clientes)**:
+  Abre la pestaña **`Videos`** de tu hoja maestra **`Panel_Clientes`** y escribe una fila por ejercicio:
+  - Columna A: el nombre del ejercicio (ej. `Low Bar Squat`, `Bench Press`, `Leg Press`).
+  - Columna B: el enlace de YouTube (ej. `https://youtu.be/...` o YouTube Shorts).
+  Automáticamente aparecerá el botón **`▶ Vídeo`** en **todas las semanas (`S1` a `S8`) de todos tus clientes** que tengan ese ejercicio.
+- **Si un cliente concreto necesita un vídeo diferente**:
+  Puedes crear una pestaña **`Videos`** dentro de la hoja de ese cliente, o pegar un enlace puntual en la **Columna I** de la fila del ejercicio. El enlace específico del cliente siempre tiene prioridad sobre el general.
+
+> Cuando hagas un cambio en la hoja de un cliente o añadas vídeos nuevos, simplemente avísale por WhatsApp: *«Te he actualizado la rutina, entra en Sync y dale al botón azul de Actualizar plan»*.
+
+### 4. Qué verás dentro de la hoja individual del cliente
 Si entras en la hoja de un cliente concreto verás:
 - **Columnas `D`, `E`, `F`, `G`**: los kilos, repeticiones, esfuerzo (RPE) y casilla de hecho que ha ido apuntando.
 - **Columna `H` (`Nota cliente`)**: sus comentarios serie por serie *(aparece sola cuando escribe su primera nota)*.
+- **Columna `I` (`Video`, opcional)**: si pegas aquí un enlace puntual de YouTube, el cliente lo verá en esa serie.
 - **Pestaña `Checkins`**: el historial completo de cómo ha sentido la espalda / fatiga en cada sesión.
 - **Pestaña `Resumen`**: gráficas y cálculos automáticos del bloque completo.
 
-### 4. Empezar un bloque nuevo o dar de baja a un cliente
+### 5. Empezar un bloque nuevo o dar de baja a un cliente
 - **Pasar a un Bloque 2**: crea la hoja nueva del cliente en `02_Clientes`, pega su nuevo código de hoja en la **columna `D`** de `Panel_Clientes` y cambia el nombre en la **columna `F`** (`bloqueActual`). Cuando el cliente pulse el botón azul **Actualizar plan** en su móvil, le aparecerá el nuevo bloque sin tener que volver a instalar nada.
 - **Dar de baja a un cliente**: cambia su columna `E` (`activo`) de `TRUE` a `FALSE`. En ese mismo instante deja de tener acceso.
 

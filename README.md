@@ -24,15 +24,13 @@ Aplicación web móvil-first (PWA **100% offline-first** sin dependencias de CDN
 │   ├── app.js               # Arranque, registro SW, Magic Link y navegación
 │   ├── state.js             # Estado local + migración automática desde v2
 │   ├── api.js               # DataProvider desacoplado (v3 POST + fallback v2)
-│   ├── metrics.js           # 1RM Epley/RPE, doble progresión, descansos, discos
-│   ├── timer.js             # Cronómetro Date.now(), Web Audio API y vibración
+│   ├── metrics.js           # 1RM Epley/RPE, doble progresión, vídeos, discos
 │   ├── defaultPlan.js       # Plantilla embebida offline de respaldo
-│   ├── utils.js             # Escapado HTML seguro y parseo de Magic Links
+│   ├── utils.js             # Escapado HTML seguro, validación URLs y Magic Links
 │   └── views/               # Vistas modulares: entreno, progreso, discos, sync
 ├── apps-script/
-│   └── Code.gs              # Apps Script v3 (Router Multi-Cliente o Modo Directo)
-└── tests/
-    └── core.test.mjs        # Tests unitarios (Node.js)
+│   └── Code.gs              # Apps Script v3 (Router Multi-Cliente + Vídeos + Telemetría)
+└── tests/                   # Tests unitarios (Node.js)
 ```
 
 ---
@@ -40,7 +38,8 @@ Aplicación web móvil-first (PWA **100% offline-first** sin dependencias de CDN
 ## Funcionalidades principales
 
 - **PWA Offline real**: Service Worker + CSS local + `localStorage` con cola `dirtyRows` y `autoSync` con *debounce* (2,2 s). Abre incluso sin cobertura en el gimnasio.
-- **Onboarding sin fricción (Magic Link)**: el entrenador genera un enlace listo para WhatsApp desde **Sync → Modo Entrenador**. Al abrirlo, el cliente queda configurado y descarga su plan automáticamente.
+- **Onboarding sin fricción (Magic Link)**: el entrenador genera un enlace listo para WhatsApp desde `Panel_Clientes` o **Sync → Modo Entrenador**. Al abrirlo, el cliente queda configurado y descarga su plan automáticamente.
+- **Vídeos técnicos de YouTube por ejercicio (0 €)**: botón **`▶ Vídeo`** en cada ejercicio leyendo una pestaña **`Videos`** (`Ejercicio | Enlace YouTube`, compartida en `Panel_Clientes` o propia de cada cliente) y/o enlaces puntuales en la **Columna I**.
 - **UX optimizada para entrenar con una mano**:
   - Inputs sin pérdida de foco al escribir.
   - **Copiar Prev en 1 toque** (por serie o por ejercicio completo).
@@ -52,7 +51,6 @@ Aplicación web móvil-first (PWA **100% offline-first** sin dependencias de CDN
 - **Visualización avanzada**:
   - **Progreso**: gráfica interactiva doble (`1RM Epley` + `1RM ajustado por RPE`), barras del bloque completo (`S1–S8` por Tonelaje o Adherencia %) y distribución de RPE real frente al objetivo.
   - **Discos**: esquema visual SVG de la barra olímpica / soporte por lado con colores IWF + inventario configurable de discos disponibles en tu gimnasio + calculadora rápida 1RM.
-- **Cronómetro real**: basado en `Date.now()` (no se congela al bloquear pantalla), con pitido, vibración, pulso visual y vista de la siguiente serie pendiente.
 
 ---
 
@@ -60,7 +58,7 @@ Aplicación web móvil-first (PWA **100% offline-first** sin dependencias de CDN
 
 Para que la app lea y escriba correctamente en cada hoja de cliente:
 
-- **Pestañas de semanas**: deben empezar por `S` seguida de número (`S1`, `S2`, ..., `S8_Descarga`). `Resumen`, `Panel_Clientes` y `Checkins` se ignoran como semanas.
+- **Pestañas de semanas**: deben empezar por `S` seguida de número (`S1`, `S2`, ..., `S8_Descarga`). `Resumen`, `Panel_Clientes`, `Checkins` y `Videos` se ignoran como semanas.
 - **Columnas**:
   - `A`: Ejercicio y serie separados por guion largo (`—`). Ej.: `Low Bar Squat — Top set`.
   - `B`: Rango objetivo en texto plano (`3–5 reps`, `6–9 reps`).
@@ -69,7 +67,8 @@ Para que la app lea y escriba correctamente en cada hoja de cliente:
   - `E`: Reps (número).
   - `F`: RPE (número).
   - `G`: Hecho (casilla `TRUE`/`FALSE`).
-  - `H` *(opcional, v3)*: Nota del cliente.
+  - `H` *(opcional)*: Nota del cliente.
+  - `I` *(opcional)*: Enlace de vídeo de YouTube puntual para esa fila.
 - **Etiquetas especiales**:
   - `(kg/lado)` o `(por lado)` → insignia `kg/lado` y modo por lado en Discos.
   - `(opc.)` → serie opcional ocultable.

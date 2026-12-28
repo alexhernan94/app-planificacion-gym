@@ -191,7 +191,8 @@ export function buildDefaultPlan() {
         reps: "",
         rpe: "",
         done: false,
-        note: ""
+        note: "",
+        videoUrl: ""
       }));
       return {
         name: dayName,
@@ -215,6 +216,7 @@ export function buildDefaultPlan() {
     },
     sheetOrder: [...DEFAULT_SHEET_ORDER],
     sheets,
+    videos: {},          // { "Low Bar Squat": "https://youtu.be/..." }
     sourceMode: "local", // "local" | "sheets"
     apiVersion: null,    // 2 | 3
     dirtyRows: {},
@@ -224,7 +226,6 @@ export function buildDefaultPlan() {
       hideOptional: false,
       collapseCompleted: false,
       showSetNotes: false,
-      autoTimer: true,
       autoSync: false,
       syncUrl: "",
       syncToken: "",

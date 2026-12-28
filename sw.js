@@ -1,4 +1,4 @@
-const CACHE_NAME = "fuerza-8s-v3.0.0";
+const CACHE_NAME = "fuerza-8s-v3.2.0";
 
 const APP_SHELL_ASSETS = [
   "./",
@@ -13,7 +13,6 @@ const APP_SHELL_ASSETS = [
   "./js/defaultPlan.js",
   "./js/state.js",
   "./js/api.js",
-  "./js/timer.js",
   "./js/views/entreno.js",
   "./js/views/progreso.js",
   "./js/views/discos.js",
